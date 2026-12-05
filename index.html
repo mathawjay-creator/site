@@ -115,6 +115,12 @@
   .chat-gate { text-align:center; padding:18px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); margin-top:12px; }
   .chat-gate p { margin:0 0 8px; color:var(--muted); }
 
+  /* Reactions and comments */
+  .react-bar { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .react { border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:999px; padding:8px 14px; font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; }
+  .react.on { background:var(--grad); color:#17111a; border-color:transparent; }
+  .react:disabled { opacity:.5; cursor:default; }
+
   /* Modal */
   .modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.5); display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s ease; }
   .modal.open { opacity:1; pointer-events:auto; }
@@ -144,9 +150,10 @@
   <div class="profile-wrap">
     <button class="avatar" id="avatar" onclick="toggleProfileMenu()" aria-label="Profile">?</button>
     <div class="menu" id="profile-menu" hidden>
-      <div class="menu-head"><strong id="menu-name">Guest</strong><small id="menu-sub">Not signed in</small></div>
-      <button class="menu-item" id="menu-nick" onclick="openNickname()">Nickname</button>
-      <button class="menu-item danger" id="menu-logout" onclick="menuAuth()">Log out</button>
+      <div class="menu-head"><strong id="menu-name">Guest</strong><small id="menu-sub">Player</small></div>
+      <button class="menu-item" onclick="openNickname()">Change nickname</button>
+      <button class="menu-item" onclick="toggleTheme(); closeMenu();">Light / dark mode</button>
+      <button class="menu-item" onclick="openAdminFromMenu()">Admin panel</button>
     </div>
   </div>
 </header>
@@ -169,8 +176,6 @@
       <button class="btn small" onclick="copyIp(this, 'ip-bedrock')">Copy</button>
     </div>
 
-    <div id="announce-list"></div>
-
     <div class="section-title">About the server</div>
     <div class="list">
       <div class="row"><div class="badge">S</div><div><h3>Survival realm</h3><p>Build, explore, and help each other. New players are always welcome.</p></div></div>
@@ -181,6 +186,12 @@
     <button class="btn" onclick="showTab('join')">How to join</button>
     <button class="btn ghost" onclick="openDiscord()">Join our Discord</button>
     <button class="btn ghost" onclick="shareServer()">Share server</button>
+  </div>
+
+  <!-- NEWS (announcements with reactions and comments) -->
+  <div class="screen" id="news">
+    <div class="section-title">Announcements</div>
+    <div class="list" id="news-list"></div>
   </div>
 
   <!-- RULES -->
@@ -232,10 +243,6 @@
     </div>
     <div class="chat-closed" id="chat-closed" hidden>Chat is closed by staff right now.</div>
     <div class="chat-box" id="chat-box"></div>
-    <div class="chat-gate" id="chat-gate" hidden>
-      <p>Sign in to chat with players.</p>
-      <button class="btn" onclick="openLoginPopup()">Sign in to chat</button>
-    </div>
     <form class="chat-input" id="chat-form" onsubmit="sendChat(event)">
       <input id="chat-text" type="text" placeholder="Message the server..." maxlength="200" autocomplete="off">
       <button class="btn small" type="submit">Send</button>
@@ -260,7 +267,7 @@
   <!-- ADMIN (opened from Settings, staff email only) -->
   <div class="screen" id="admin">
     <div class="chat-head">
-      <button class="back-btn" onclick="showTab('info')" aria-label="Back">&#8249;</button>
+      <button class="back-btn" onclick="showTab('home')" aria-label="Back">&#8249;</button>
       <h2>Admin panel</h2>
     </div>
 
@@ -278,6 +285,13 @@
         <button class="btn" onclick="resendVerify()">Resend verification email</button>
         <button class="btn ghost" onclick="checkVerified()">I verified it, check again</button>
         <div class="hint" id="verify-hint"></div>
+      </div>
+      <div class="form-card" id="admin-signin" hidden>
+        <div class="sub-item">Saving changes needs a staff account. Sign in with your staff email.</div>
+        <input id="staff-login-email" type="email" placeholder="Staff email" autocomplete="email" autocapitalize="none">
+        <input id="staff-login-pass" type="password" placeholder="Password" autocomplete="current-password">
+        <button class="btn" onclick="staffSignIn()">Sign in as staff</button>
+        <div class="hint" id="staff-login-hint"></div>
       </div>
       <div class="section-title">Chat</div>
       <div class="form-card">
@@ -338,46 +352,6 @@
     <button class="btn ghost" onclick="copyIp(this, 'ip-bedrock')">Copy Bedrock address</button>
   </div>
 
-  <!-- SETTINGS -->
-  <div class="screen" id="info">
-    <div class="section-title">Profile &amp; settings</div>
-    <div class="list">
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <div><h3>Dark mode</h3><p>Switch between dark and light.</p></div>
-        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button>
-      </div>
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <div><h3>Notifications</h3><p>Get alerts for events and server news.</p></div>
-        <label class="switch"><input type="checkbox" checked><span></span></label>
-      </div>
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <div><h3>Language</h3><p>English</p></div>
-      </div>
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <div><h3>Admin panel</h3><p>Enter the admin passcode.</p></div>
-        <button class="theme-btn" onclick="openAdmin()">Open</button>
-      </div>
-      <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div><h3 id="acct-name">Guest</h3><p id="acct-sub">Log in to chat and set a nickname</p></div>
-        <button class="theme-btn" id="authBtn" onclick="toggleAuth()">Sign in</button>
-      </div>
-      <div class="form-card" id="acct-link-box" hidden>
-        <div class="sub-item">You're playing as a guest. Give your account a name and password so you can log in later.</div>
-        <input id="acct-link-name" type="text" placeholder="Name (3–16 letters, numbers, _)" maxlength="16" autocomplete="off" autocapitalize="none">
-        <input id="acct-link-pass" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">
-        <button class="btn" onclick="linkGuestAccount()">Save my account</button>
-        <div class="hint" id="acct-link-hint"></div>
-      </div>
-      <div class="form-card" id="acct-recovery-box" hidden>
-        <div class="sub-item">Optional: add a recovery email. You can reset your password with it if you ever lose access.</div>
-        <input id="acct-recovery-email" type="email" placeholder="Recovery email" autocomplete="email">
-        <button class="btn" onclick="addRecoveryEmail()">Send confirmation</button>
-        <div class="hint" id="acct-recovery-hint"></div>
-      </div>
-      <div class="sub-item" id="acct-recovery-status"></div>
-    </div>
-
-  </div>
 
 <footer class="site-footer">Blossom &middot; Peaceful Blossom SMP &middot; Java &amp; Bedrock</footer>
 </main>
@@ -385,6 +359,8 @@
 <nav class="tabs">
   <button class="active" data-tab="home" onclick="showTab('home')">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>Home</button>
+  <button data-tab="news" onclick="showTab('news')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3l7 4v-14l-7 4H4z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></svg></span>News</button>
   <button data-tab="rules" onclick="showTab('rules')">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>Rules</button>
   <button data-tab="feedback" onclick="showTab('feedback')">
@@ -393,9 +369,20 @@
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>Explore</button>
   <button data-tab="chat" onclick="showTab('chat')">
     <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9.5L5 19v-3.5H4z"/></svg></span>Chat</button>
-  <button data-tab="info" onclick="showTab('info')">
-    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span>Profile</button>
 </nav>
+
+<!-- Comments popup -->
+<div class="modal" id="comment-modal" onclick="if (event.target === this) closeModal('comment-modal')">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="cm-title">Comments</h3><button class="close" onclick="closeModal('comment-modal')" aria-label="Close">&times;</button></div>
+    <div class="chat-box" id="cm-list" style="height:44vh;"></div>
+    <form class="chat-input" onsubmit="postComment(event)">
+      <input id="cm-text" type="text" maxlength="300" placeholder="Write a comment..." autocomplete="off">
+      <button class="btn small" type="submit">Post</button>
+    </form>
+    <div class="hint" id="cm-hint"></div>
+  </div>
+</div>
 
 <!-- Nickname popup -->
 <div class="modal" id="nick-modal" onclick="if (event.target === this) closeModal('nick-modal')">
@@ -477,13 +464,12 @@
   // ---- Theme ----
   function toggleTheme() {
     const light = document.body.classList.toggle('light');
-    document.getElementById('themeBtn').textContent = light ? 'Dark' : 'Light';
     try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
   }
   (function applySavedTheme() {
     let saved = null;
     try { saved = localStorage.getItem('theme'); } catch (e) {}
-    if (saved === 'light') { document.body.classList.add('light'); document.getElementById('themeBtn').textContent = 'Dark'; }
+    if (saved === 'light') { document.body.classList.add('light'); }
   })();
 
   // ---- Device identity for guest chat messages ----
@@ -545,52 +531,6 @@
     if (st) st.textContent = 'Chat is currently ' + (open ? 'open' : 'closed') + '.';
   }
 
-  function renderAccountPanels() {
-    const guest = !!(USER && USER.isAnonymous);
-    const realEmail = !!(USER && !USER.isAnonymous && USER.email && !USER.email.endsWith('@blossom.app'));
-    const nameAcct = !!(USER && !USER.isAnonymous);
-    const linkBox = document.getElementById('acct-link-box');
-    const recBox = document.getElementById('acct-recovery-box');
-    const status = document.getElementById('acct-recovery-status');
-    if (linkBox) linkBox.hidden = !guest;
-    if (recBox) recBox.hidden = !(nameAcct && !realEmail);
-    if (status) status.textContent = realEmail ? 'Recovery email: ' + USER.email + (USER.emailVerified ? ' (verified)' : ' (not verified yet)') : '';
-  }
-  function linkGuestAccount() {
-    if (!USER) return;
-    const name = document.getElementById('acct-link-name').value.trim().toLowerCase();
-    const pass = document.getElementById('acct-link-pass').value;
-    if (!/^[a-z0-9_]{3,16}$/.test(name)) { setHint('acct-link-hint', 'Name: 3–16 letters, numbers, or underscores.', 'err'); return; }
-    if (pass.length < 6) { setHint('acct-link-hint', 'Password must be at least 6 characters.', 'err'); return; }
-    setHint('acct-link-hint', 'Saving...', '');
-    const cred = firebase.auth.EmailAuthProvider.credential(name + '@blossom.app', pass);
-    USER.linkWithCredential(cred)
-      .then(() => USER.updateProfile({ displayName: name }))
-      .then(() => {
-        setHint('acct-link-hint', 'Saved! You can now log in with this name.', 'ok');
-        updateAccountUI();
-        renderAccountPanels();
-      })
-      .catch(err => {
-        const taken = err.code === 'auth/email-already-in-use' || err.code === 'auth/credential-already-in-use';
-        setHint('acct-link-hint', taken ? 'That name is taken.' : (err.code === 'auth/weak-password' ? 'Password must be at least 6 characters.' : 'Could not save. Try again.'), 'err');
-      });
-  }
-  function addRecoveryEmail() {
-    if (!USER) return;
-    const email = document.getElementById('acct-recovery-email').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setHint('acct-recovery-hint', 'Enter a valid email.', 'err'); return; }
-    setHint('acct-recovery-hint', 'Sending...', '');
-    USER.verifyBeforeUpdateEmail(email)
-      .then(() => setHint('acct-recovery-hint', 'Check that inbox and click the link to confirm.', 'ok'))
-      .catch(err => {
-        let msg = 'Could not send. Try again.';
-        if (err.code === 'auth/requires-recent-login') msg = 'Log out, log back in, then try again.';
-        if (err.code === 'auth/email-already-in-use') msg = 'That email is already used by another account.';
-        if (err.code === 'auth/invalid-email') msg = 'That email looks wrong.';
-        setHint('acct-recovery-hint', msg, 'err');
-      });
-  }
 
   function renderServer() {
     const j = document.getElementById('ip-java');
@@ -619,12 +559,65 @@
 
   function renderHomeAnnouncements() {
     const list = ANN.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    document.getElementById('announce-list').innerHTML = list.map(a => `
+    const cards = list.map(a => {
+      const r = reactCounts(a.id);
+      const off = !USER ? ' disabled' : '';
+      return `
       <div class="announce">
         <div class="announce-tag">Announcement &middot; ${fmtDate(a.date)}</div>
         <h3>${esc(a.title)}</h3>
         <p>${esc(a.text || '')}</p>
-      </div>`).join('');
+        <div class="react-bar">
+          <button class="react${r.mine === 'like' ? ' on' : ''}"${off} onclick="toggleReact('${a.id}', 'like')">Like ${r.likes}</button>
+          <button class="react${r.mine === 'dislike' ? ' on' : ''}"${off} onclick="toggleReact('${a.id}', 'dislike')">Dislike ${r.dislikes}</button>
+          <button class="react" onclick="openComments('${a.id}')">Comments ${commentCount(a.id)}</button>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('news-list').innerHTML = cards || '<div class="hint">No announcements yet.</div>';
+  }
+  // Likes and dislikes: one per person (anonymous account id). Stored at announcementReacts/{id}/{uid}
+  let REACTS = {}, COMMENTS = {}, OPEN_ANN = null;
+  database.ref('announcementReacts').on('value', s => { REACTS = s.val() || {}; renderHomeAnnouncements(); });
+  database.ref('announcementComments').on('value', s => { COMMENTS = s.val() || {}; renderHomeAnnouncements(); renderAnnComments(); });
+  function reactCounts(id) {
+    const m = REACTS[id] || {};
+    let likes = 0, dislikes = 0;
+    Object.values(m).forEach(v => { if (v === 'like') likes++; else if (v === 'dislike') dislikes++; });
+    return { likes, dislikes, mine: USER ? (m[USER.uid] || '') : '' };
+  }
+  function commentCount(id) { return Object.keys(COMMENTS[id] || {}).length; }
+  function toggleReact(id, kind) {
+    if (!USER) return;
+    const mine = (REACTS[id] || {})[USER.uid];
+    database.ref('announcementReacts/' + id + '/' + USER.uid).set(mine === kind ? null : kind)
+      .catch(() => {});
+  }
+  function openComments(id) {
+    OPEN_ANN = id;
+    setHint('cm-hint', '', '');
+    renderAnnComments();
+    openModal('comment-modal');
+  }
+  function renderAnnComments() {
+    if (!OPEN_ANN) return;
+    const a = ANN.find(x => x.id === OPEN_ANN);
+    document.getElementById('cm-title').textContent = a ? a.title : 'Comments';
+    const mine = currentUid();
+    const list = toList(COMMENTS[OPEN_ANN]).sort(byTime);
+    document.getElementById('cm-list').innerHTML = list.map(c =>
+      `<div class="msg${c.uid === mine ? ' me' : ''}"><div class="who">${c.uid === mine ? 'You' : esc(c.who || 'Player')}</div>${esc(c.text)}</div>`
+    ).join('') || '<div class="hint">No comments yet. Start the conversation.</div>';
+  }
+  function postComment(e) {
+    e.preventDefault();
+    if (!USER || !USER.displayName) { openNickname(); return; }
+    const input = document.getElementById('cm-text');
+    const text = input.value.trim();
+    if (!text || !OPEN_ANN) return;
+    database.ref('announcementComments/' + OPEN_ANN).push({ uid: USER.uid, who: USER.displayName, text, time: SERVER_TIME })
+      .then(() => { input.value = ''; setHint('cm-hint', '', ''); })
+      .catch(() => setHint('cm-hint', 'Could not post. Try again.', 'err'));
   }
   function renderExplore() {
     document.getElementById('cat-list').innerHTML = CATS.map(c => `
@@ -642,7 +635,7 @@
     const closedEl = document.getElementById('chat-closed');
     if (closedEl) closedEl.hidden = open;
     const formEl = document.getElementById('chat-form');
-    if (formEl) formEl.hidden = !USER || (!open && !IS_STAFF);
+    if (formEl) formEl.hidden = !open && !IS_STAFF;
     const box = document.getElementById('chat-box');
     box.innerHTML = CHAT_MSGS.length ? CHAT_MSGS.map(m => {
       const mine = m.uid === currentUid();
@@ -653,7 +646,7 @@
   function sendChat(e) {
     e.preventDefault();
     if (SERVER.chatOpen === false && !IS_STAFF) return;
-    if (!USER) { openLoginPopup(); return; }
+    if (!USER || !USER.displayName) { openNickname(); return; }
     const input = document.getElementById('chat-text');
     const text = input.value.trim();
     if (!text) return;
@@ -753,99 +746,28 @@
   function currentUid() { return USER ? USER.uid : MY_UID; }
   function currentName() { return USER && USER.displayName ? USER.displayName : 'Player'; }
 
-  function setAuthMode(mode, btn) {
-    authMode = mode;
-    document.querySelectorAll('#auth-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-    document.getElementById('auth-title').textContent = mode === 'login' ? 'Log in' : 'Create account';
-    document.getElementById('auth-submit').textContent = mode === 'login' ? 'Log in' : 'Sign up';
-    document.getElementById('auth-pass').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
-    document.getElementById('forgot-link').hidden = mode !== 'login';
-    setHint('auth-hint', '', '');
-  }
   function openModal(id) { document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-  function openLoginPopup() { location.href = 'login.html'; }
-  function emailAuth() {
-    const email = document.getElementById('auth-email').value.trim();
-    const pass = document.getElementById('auth-pass').value;
-    if (!email || !pass) { setHint('auth-hint', 'Enter your email and password.', 'err'); return; }
-    setHint('auth-hint', 'Please wait...', '');
-    const job = authMode === 'login'
-      ? auth.signInWithEmailAndPassword(email, pass)
-      : auth.createUserWithEmailAndPassword(email, pass).then(cred =>
-          cred.user.updateProfile({ displayName: email.split('@')[0].slice(0, 16) })
-            .then(() => cred.user.sendEmailVerification())
-            .then(() => setHint('auth-hint', 'Account created. We sent a verification email to ' + email + '.', 'ok')));
-    job.then(() => {
-      document.getElementById('auth-pass').value = '';
-      if (USER) { updateAccountUI(); renderChat(); }
-    }).catch(err => setHint('auth-hint', authError(err), 'err'));
-  }
-  function authError(err) {
-    const messages = {
-      'auth/invalid-email': 'That email looks wrong.',
-      'auth/missing-password': 'Enter a password.',
-      'auth/weak-password': 'Password must be at least 6 characters.',
-      'auth/email-already-in-use': 'That email already has an account. Try Log in.',
-      'auth/invalid-credential': 'Wrong email or password.',
-      'auth/user-not-found': 'No account with that email.',
-      'auth/wrong-password': 'Wrong email or password.',
-      'auth/too-many-requests': 'Too many tries. Wait a bit and try again.',
-      'auth/operation-not-allowed': 'Email sign-in is not turned on in Firebase yet.',
-      'auth/network-request-failed': 'Network problem. Check your connection.'
-    };
-    return messages[err.code] || 'Something went wrong. Try again.';
-  }
-  function signOutUser() { auth.signOut().then(() => location.replace('login.html')); }
-  function toggleAuth() { USER ? signOutUser() : openLoginPopup(); }
-  function menuAuth() { closeMenu(); USER ? signOutUser() : openLoginPopup(); }
   function toggleProfileMenu() {
-    if (!USER) { openLoginPopup(); return; }
+    if (!USER) return;
     document.getElementById('profile-menu').hidden = !document.getElementById('profile-menu').hidden;
   }
   function closeMenu() { document.getElementById('profile-menu').hidden = true; }
   document.addEventListener('click', e => { if (!e.target.closest('.profile-wrap')) closeMenu(); });
 
   // ---- Forgot password: Firebase sends its own reset email (your Firebase template) ----
-  function showForgot() {
-    document.getElementById('auth-seg').hidden = true;
-    document.querySelector('#auth-modal .form-card:not(#forgot-view)').hidden = true;
-    document.getElementById('forgot-view').hidden = false;
-    document.getElementById('auth-title').textContent = 'Reset password';
-    document.getElementById('fp-email').value = document.getElementById('auth-email').value.trim();
-    document.getElementById('fp-send').disabled = false;
-    setHint('fp-hint', '', '');
-  }
-  function hideForgot() {
-    document.getElementById('forgot-view').hidden = true;
-    document.getElementById('auth-seg').hidden = false;
-    document.querySelector('#auth-modal .form-card:not(#forgot-view)').hidden = false;
-    document.getElementById('auth-title').textContent = authMode === 'login' ? 'Log in' : 'Create account';
-  }
-  function fpSendReset() {
-    const email = document.getElementById('fp-email').value.trim();
-    if (!email) { setHint('fp-hint', 'Enter your email.', 'err'); return; }
-    document.getElementById('fp-send').disabled = true;
-    setHint('fp-hint', 'Sending...', '');
-    auth.sendPasswordResetEmail(email)
-      .then(() => setHint('fp-hint', 'If an account exists for this email, a reset email is on its way. Check your spam folder too.', 'ok'))
-      .catch(err => {
-        document.getElementById('fp-send').disabled = false;
-        setHint('fp-hint', err.code === 'auth/invalid-email' ? 'That email looks wrong.' : 'Could not send. Try again.', 'err');
-      });
-  }
 
   // ---- Nickname ----
   function openNickname() {
     closeMenu();
-    if (!USER) { openLoginPopup(); return; }
+    if (!USER) return;
     document.getElementById('nick-input').value = USER.displayName || '';
     setHint('nick-hint', '', '');
     openModal('nick-modal');
   }
   function saveNickname() {
     const nick = document.getElementById('nick-input').value.trim();
-    if (!USER) { openLoginPopup(); return; }
+    if (!USER) return;
     if (!/^[A-Za-z0-9_ ]{2,16}$/.test(nick)) { setHint('nick-hint', 'Use 2 to 16 letters, numbers, spaces, or underscores.', 'err'); return; }
     USER.updateProfile({ displayName: nick }).then(() => {
       closeModal('nick-modal');
@@ -867,7 +789,7 @@
   }
   auth.onAuthStateChanged(async user => {
     // Only signed-in, verified accounts may use the app
-    if (!user) { location.replace('login.html'); return; }
+    if (!user) { auth.signInAnonymously().catch(() => {}); return; }
     USER = user;
     IS_STAFF = false;
     updateAccountUI();
@@ -889,23 +811,15 @@
     renderChat();
     renderRoom();
     renderAdmin();
+    if (!user.displayName) openModal('nick-modal');
   });
 
   function updateAccountUI() {
-    document.getElementById('acct-name').textContent = USER ? (USER.displayName || (USER.isAnonymous ? 'Guest' : 'Player')) : 'Guest';
-    document.getElementById('acct-sub').textContent = !USER ? 'Sign in to chat and set a nickname'
-      : (!USER.emailVerified ? 'Signed in' : (IS_STAFF ? 'Staff account' : 'Signed in as a player'));
-    document.getElementById('authBtn').textContent = USER ? 'Sign out' : 'Sign in';
-    renderAccountPanels();
     const av = document.getElementById('avatar');
     if (USER && USER.photoURL) av.innerHTML = '<img src="' + esc(USER.photoURL) + '" alt="">';
     else av.textContent = USER && USER.displayName ? USER.displayName[0].toUpperCase() : '?';
-    document.getElementById('menu-name').textContent = USER ? (USER.displayName || 'Player') : 'Guest';
-    document.getElementById('menu-sub').textContent = USER ? (IS_STAFF ? 'Staff' : 'Player') : 'Not signed in';
-    document.getElementById('menu-logout').textContent = USER ? 'Log out' : 'Sign in';
-    document.getElementById('menu-nick').hidden = !USER;
-    document.getElementById('chat-form').hidden = !USER;
-    document.getElementById('chat-gate').hidden = !!USER;
+    document.getElementById('menu-name').textContent = USER && USER.displayName ? USER.displayName : 'Guest';
+    document.getElementById('menu-sub').textContent = IS_STAFF ? 'Staff' : 'Player';
   }
 
   // ---- Admin panel ----
@@ -921,6 +835,16 @@
       document.getElementById('srv-discord').value = SERVER.discord || '';
       renderAdmin();
     }
+  }
+  function openAdminFromMenu() { closeMenu(); openAdmin(); }
+  function staffSignIn() {
+    const email = document.getElementById('staff-login-email').value.trim();
+    const pass = document.getElementById('staff-login-pass').value;
+    if (!email || !pass) { setHint('staff-login-hint', 'Enter your email and password.', 'err'); return; }
+    setHint('staff-login-hint', 'Signing in...', '');
+    auth.signInWithEmailAndPassword(email, pass)
+      .then(() => setHint('staff-login-hint', '', ''))
+      .catch(() => setHint('staff-login-hint', 'Wrong email or password.', 'err'));
   }
   function unlockAdmin() {
     const pin = document.getElementById('admin-pin').value;
@@ -957,6 +881,7 @@
     const who = USER ? (USER.email + (USER.emailVerified ? ' (verified)' : ' (not verified)') + ' · staff: ' + (IS_STAFF ? 'yes' : 'no')) : 'not signed in';
     document.getElementById('admin-note').textContent += '  [Account: ' + who + (STAFF_ERR ? ' · error: ' + STAFF_ERR : '') + ']';
     document.getElementById('staff-add').hidden = !IS_OWNER;
+    document.getElementById('admin-signin').hidden = IS_STAFF;
     document.getElementById('staff-note').textContent = IS_OWNER ? '' : 'Only the owner can add or remove staff emails.';
     if (IS_STAFF && !adminsListening) listenAdmins();
   }
