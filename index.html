@@ -579,8 +579,8 @@
   }
   // Likes and dislikes: one per person (anonymous account id). Stored at announcementReacts/{id}/{uid}
   let REACTS = {}, COMMENTS = {}, OPEN_ANN = null;
-  database.ref('announcementReacts').on('value', s => { REACTS = s.val() || {}; renderHomeAnnouncements(); });
-  database.ref('announcementComments').on('value', s => { COMMENTS = s.val() || {}; renderHomeAnnouncements(); renderAnnComments(); });
+  database.ref('announcementReacts').on('value', s => { REACTS = s.val() || {}; renderHomeAnnouncements(); }, err => setHint('news-hint', 'Could not load likes: ' + err.code, 'err'));
+  database.ref('announcementComments').on('value', s => { COMMENTS = s.val() || {}; renderHomeAnnouncements(); renderAnnComments(); }, err => setHint('news-hint', 'Could not load comments: ' + err.code, 'err'));
   function reactCounts(id) {
     const m = REACTS[id] || {};
     let likes = 0, dislikes = 0;

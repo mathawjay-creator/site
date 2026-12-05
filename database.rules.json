@@ -55,7 +55,8 @@
           ".read": true,
           ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.val() === 'like' || newData.val() === 'dislike')"
         }
-      }
+      },
+      ".read": true
     },
     "announcementComments": {
       "$annId": {
@@ -64,7 +65,8 @@
           ".write": "(auth != null && !data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ',')))",
           ".validate": "!newData.exists() || (newData.hasChildren(['who','text','uid','time']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 300 && newData.child('who').isString() && newData.child('who').val().length <= 16)"
         }
-      }
+      },
+      ".read": true
     }
   }
 }
