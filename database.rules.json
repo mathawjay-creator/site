@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "staffList": {
+      ".read": "auth != null && (auth.token.email == 'marknituzay@gmail.com' || (auth.token.email_verified == true && root.child('staffList').val().contains(',' + auth.token.email + ',')))",
+      ".write": "auth != null && auth.token.email_verified == true && auth.token.email == 'marknituzay@gmail.com'",
+      ".validate": "newData.isString()"
+    },
+    "server": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))"
+    },
+    "announcements": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))",
+      "$id": {
+        ".validate": "newData.hasChildren(['title', 'date']) && newData.child('title').isString() && newData.child('title').val().length <= 80"
+      }
+    },
+    "categories": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))"
+    },
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))",
+        "$msg": {
+          ".validate": "newData.hasChildren(['who', 'text', 'time']) && newData.child('text').isString() && newData.child('text').val().length <= 300"
+        }
+      }
+    },
+    "chat": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.child('uid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['who', 'text', 'uid', 'time']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 200 && newData.child('who').isString() && newData.child('who').val().length <= 16"
+      }
+    },
+    "feedback": {
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['kind', 'text', 'time']) && newData.child('text').isString() && newData.child('text').val().length <= 2000"
+      }
+    },
+    "store": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))",
+      "$id": {
+        ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 40"
+      }
+    }
+  }
+}
