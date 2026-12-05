@@ -315,7 +315,8 @@
   nav.tabs button.active { border-bottom-color: #F4A6BD; color: #ffd6e4 !important; }
   nav.tabs button .ico, nav.tabs button svg { width: 18px; height: 18px; }
   main { flex: none !important; overflow: visible !important; max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px 24px 24px !important; display: flex; flex-direction: column; gap: 40px; }
-  .screen { display: block !important; width: 100%; animation: none !important; }
+  .screen { width: 100%; animation: none !important; }
+  .screen.active { display: block !important; }
   #home { order: 1; } #categories { order: 2; } #chat { order: 3; } #rules { order: 4; } #feedback { order: 5; } #join { order: 6; } #info { order: 7; } #admin { order: 8; } #room { order: 9; }
   #room:not(.active), #admin:not(.active) { display: none !important; }
   #announce-list, #cat-list, #rules .list, #join .list, #fb-list { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px !important; }
