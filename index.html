@@ -304,6 +304,31 @@
   .ip-card code { word-break: break-all; }
   .ip-card .btn { margin-top: 0 !important; flex: 0 0 auto; }
   .chat-closed { margin: 10px 0; padding: 12px; border-radius: 16px; background: rgba(244,166,189,.1); color: #F4A6BD; text-align: center; font-weight: 700; }
+
+  /* ===== v5 website layout ===== */
+  html, body { height: auto !important; min-height: 100%; overflow: visible !important; }
+  body { display: flex; flex-direction: column; background: radial-gradient(1200px 500px at 50% -200px, rgba(244,166,189,.16), transparent 70%), var(--bg) !important; }
+  .topbar { position: sticky !important; top: 0; order: -2; height: 64px; padding: 0 28px !important; background: rgba(17,17,20,.92) !important; border-bottom: 1px solid rgba(244,166,189,.12) !important; box-shadow: none !important; }
+  .brand { font-size: 1rem !important; }
+  nav.tabs { order: -1; position: relative !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; border-bottom: 1px solid rgba(244,166,189,.12) !important; padding: 0 20px !important; display: flex !important; justify-content: center; gap: 4px; overflow-x: auto; background: #141418 !important; box-shadow: none !important; }
+  nav.tabs button { flex: 0 0 auto !important; flex-direction: row !important; gap: 8px !important; padding: 14px 16px !important; font-size: .86rem !important; border-radius: 0 !important; border-bottom: 2px solid transparent; background: none !important; box-shadow: none !important; }
+  nav.tabs button.active { border-bottom-color: #F4A6BD; color: #ffd6e4 !important; }
+  nav.tabs button .ico, nav.tabs button svg { width: 18px; height: 18px; }
+  main { flex: none !important; overflow: visible !important; max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px 24px 24px !important; display: flex; flex-direction: column; gap: 40px; }
+  .screen { display: block !important; width: 100%; animation: none !important; }
+  #home { order: 1; } #categories { order: 2; } #chat { order: 3; } #rules { order: 4; } #feedback { order: 5; } #join { order: 6; } #info { order: 7; } #admin { order: 8; } #room { order: 9; }
+  #room:not(.active), #admin:not(.active) { display: none !important; }
+  #announce-list, #cat-list, #rules .list, #join .list, #fb-list { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px !important; }
+  #announce-list .announce, #cat-list .announce { margin-top: 0 !important; }
+  #rules .list > .row, #join .list > .row, #fb-list > .row { margin-top: 0 !important; }
+  #home .hero { max-width: 760px; }
+  .section-title { font-size: .8rem !important; margin-top: 0 !important; }
+  .section-title::after { display: none; }
+  .back-btn { display: none !important; }
+  #chat, #room { height: auto !important; padding: 0 !important; }
+  #chat .chat-box, #room .chat-box { flex: none !important; height: 360px !important; }
+  #info .list, #info .form-card { max-width: 640px; }
+  .site-footer { order: 99; text-align: center; color: var(--muted); font-size: .85rem; padding: 28px 0 8px; border-top: 1px solid rgba(244,166,189,.12); }
 </style>
 </head>
 <body>
@@ -526,14 +551,29 @@
         <div><h3>Admin panel</h3><p>Enter the admin passcode.</p></div>
         <button class="theme-btn" onclick="openAdmin()">Open</button>
       </div>
-      <div class="row" style="justify-content:space-between; align-items:center;">
-        <div><h3 id="acct-name">Guest</h3><p id="acct-sub">Sign in to chat and set a nickname</p></div>
+      <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div><h3 id="acct-name">Guest</h3><p id="acct-sub">Log in to chat and set a nickname</p></div>
         <button class="theme-btn" id="authBtn" onclick="toggleAuth()">Sign in</button>
       </div>
+      <div class="form-card" id="acct-link-box" hidden>
+        <div class="sub-item">You're playing as a guest. Give your account a name and password so you can log in later.</div>
+        <input id="acct-link-name" type="text" placeholder="Name (3–16 letters, numbers, _)" maxlength="16" autocomplete="off" autocapitalize="none">
+        <input id="acct-link-pass" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">
+        <button class="btn" onclick="linkGuestAccount()">Save my account</button>
+        <div class="hint" id="acct-link-hint"></div>
+      </div>
+      <div class="form-card" id="acct-recovery-box" hidden>
+        <div class="sub-item">Optional: add a recovery email. You can reset your password with it if you ever lose access.</div>
+        <input id="acct-recovery-email" type="email" placeholder="Recovery email" autocomplete="email">
+        <button class="btn" onclick="addRecoveryEmail()">Send confirmation</button>
+        <div class="hint" id="acct-recovery-hint"></div>
+      </div>
+      <div class="sub-item" id="acct-recovery-status"></div>
     </div>
 
   </div>
 
+<footer class="site-footer">Blossom &middot; Peaceful Blossom SMP &middot; Java &amp; Bedrock</footer>
 </main>
 
 <nav class="tabs">
@@ -623,9 +663,9 @@
   function showTab(name) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === name));
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-    document.querySelector('main').scrollTop = 0;
+    const el = document.getElementById(name);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     renderAll();
-    document.body.classList.toggle('chat-full', name === 'chat' || name === 'room');
   }
 
   // ---- Theme ----
@@ -697,6 +737,53 @@
     const st = document.getElementById('chat-state');
     if (btn) btn.textContent = open ? 'Close chat' : 'Open chat';
     if (st) st.textContent = 'Chat is currently ' + (open ? 'open' : 'closed') + '.';
+  }
+
+  function renderAccountPanels() {
+    const guest = !!(USER && USER.isAnonymous);
+    const realEmail = !!(USER && !USER.isAnonymous && USER.email && !USER.email.endsWith('@blossom.app'));
+    const nameAcct = !!(USER && !USER.isAnonymous);
+    const linkBox = document.getElementById('acct-link-box');
+    const recBox = document.getElementById('acct-recovery-box');
+    const status = document.getElementById('acct-recovery-status');
+    if (linkBox) linkBox.hidden = !guest;
+    if (recBox) recBox.hidden = !(nameAcct && !realEmail);
+    if (status) status.textContent = realEmail ? 'Recovery email: ' + USER.email + (USER.emailVerified ? ' (verified)' : ' (not verified yet)') : '';
+  }
+  function linkGuestAccount() {
+    if (!USER) return;
+    const name = document.getElementById('acct-link-name').value.trim().toLowerCase();
+    const pass = document.getElementById('acct-link-pass').value;
+    if (!/^[a-z0-9_]{3,16}$/.test(name)) { setHint('acct-link-hint', 'Name: 3–16 letters, numbers, or underscores.', 'err'); return; }
+    if (pass.length < 6) { setHint('acct-link-hint', 'Password must be at least 6 characters.', 'err'); return; }
+    setHint('acct-link-hint', 'Saving...', '');
+    const cred = firebase.auth.EmailAuthProvider.credential(name + '@blossom.app', pass);
+    USER.linkWithCredential(cred)
+      .then(() => USER.updateProfile({ displayName: name }))
+      .then(() => {
+        setHint('acct-link-hint', 'Saved! You can now log in with this name.', 'ok');
+        updateAccountUI();
+        renderAccountPanels();
+      })
+      .catch(err => {
+        const taken = err.code === 'auth/email-already-in-use' || err.code === 'auth/credential-already-in-use';
+        setHint('acct-link-hint', taken ? 'That name is taken.' : (err.code === 'auth/weak-password' ? 'Password must be at least 6 characters.' : 'Could not save. Try again.'), 'err');
+      });
+  }
+  function addRecoveryEmail() {
+    if (!USER) return;
+    const email = document.getElementById('acct-recovery-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setHint('acct-recovery-hint', 'Enter a valid email.', 'err'); return; }
+    setHint('acct-recovery-hint', 'Sending...', '');
+    USER.verifyBeforeUpdateEmail(email)
+      .then(() => setHint('acct-recovery-hint', 'Check that inbox and click the link to confirm.', 'ok'))
+      .catch(err => {
+        let msg = 'Could not send. Try again.';
+        if (err.code === 'auth/requires-recent-login') msg = 'Log out, log back in, then try again.';
+        if (err.code === 'auth/email-already-in-use') msg = 'That email is already used by another account.';
+        if (err.code === 'auth/invalid-email') msg = 'That email looks wrong.';
+        setHint('acct-recovery-hint', msg, 'err');
+      });
   }
 
   function renderServer() {
@@ -974,7 +1061,7 @@
   }
   auth.onAuthStateChanged(async user => {
     // Only signed-in, verified accounts may use the app
-    if (!user || !user.emailVerified) { location.replace('login.html'); return; }
+    if (!user) { location.replace('login.html'); return; }
     USER = user;
     IS_STAFF = false;
     updateAccountUI();
@@ -999,10 +1086,11 @@
   });
 
   function updateAccountUI() {
-    document.getElementById('acct-name').textContent = USER ? (USER.displayName || 'Signed in') : 'Guest';
+    document.getElementById('acct-name').textContent = USER ? (USER.displayName || (USER.isAnonymous ? 'Guest' : 'Player')) : 'Guest';
     document.getElementById('acct-sub').textContent = !USER ? 'Sign in to chat and set a nickname'
-      : (!USER.emailVerified ? 'Verify your email to unlock staff access' : (IS_STAFF ? 'Staff account' : 'Signed in as a player'));
+      : (!USER.emailVerified ? 'Signed in' : (IS_STAFF ? 'Staff account' : 'Signed in as a player'));
     document.getElementById('authBtn').textContent = USER ? 'Sign out' : 'Sign in';
+    renderAccountPanels();
     const av = document.getElementById('avatar');
     if (USER && USER.photoURL) av.innerHTML = '<img src="' + esc(USER.photoURL) + '" alt="">';
     else av.textContent = USER && USER.displayName ? USER.displayName[0].toUpperCase() : '?';
