@@ -575,7 +575,12 @@
       </div>`;
     }).join('');
     document.getElementById('news-list').innerHTML = cards || '<div class="hint">No announcements yet.</div>';
-    document.getElementById('news-hint').textContent = '';
+  }
+  let AUTH_ERR = '';
+  function showAuthErr() {
+    const msg = AUTH_ERR ? 'Sign-in failed: ' + AUTH_ERR + '. Check that Anonymous sign-in is on in Firebase and the API key allows it.' : 'Connecting... try again in a moment.';
+    setHint('news-hint', msg, 'err');
+    setHint('cm-hint', msg, 'err');
   }
   // Likes and dislikes: one per person (anonymous account id). Stored at announcementReacts/{id}/{uid}
   let REACTS = {}, COMMENTS = {}, OPEN_ANN = null;
@@ -589,7 +594,7 @@
   }
   function commentCount(id) { return Object.keys(COMMENTS[id] || {}).length; }
   function toggleReact(id, kind) {
-    if (!USER) { setHint('news-hint', 'Connecting... try again in a moment.', 'err'); return; }
+    if (!USER) { showAuthErr(); return; }
     const mine = (REACTS[id] || {})[USER.uid];
     database.ref('announcementReacts/' + id + '/' + USER.uid).set(mine === kind ? null : kind)
       .catch(err => setHint('news-hint', 'Could not save: ' + (err.code || 'unknown error'), 'err'));
@@ -612,7 +617,7 @@
   }
   function postComment(e) {
     e.preventDefault();
-    if (!USER) { setHint('cm-hint', 'Connecting... try again in a moment.', 'err'); return; }
+    if (!USER) { showAuthErr(); return; }
     if (!USER.displayName) { openNickname(); return; }
     const input = document.getElementById('cm-text');
     const text = input.value.trim();
@@ -791,7 +796,7 @@
   }
   auth.onAuthStateChanged(async user => {
     // Only signed-in, verified accounts may use the app
-    if (!user) { auth.signInAnonymously().catch(err => { setHint('news-hint', 'Could not connect: ' + (err.code || 'unknown') + '. Turn on Anonymous sign-in in Firebase.', 'err'); setHint('cm-hint', 'Could not connect.', 'err'); }); return; }
+    if (!user) { auth.signInAnonymously().catch(err => { AUTH_ERR = err.code || err.message || 'unknown'; showAuthErr(); }); return; }
     USER = user;
     IS_STAFF = false;
     updateAccountUI();
