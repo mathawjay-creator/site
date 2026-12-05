@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#111111">
+<title>Blossom</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { --bg:#111111; --surface:#1B1B1B; --line:#2a2a2a; --accent:#F4A6BD; --text:#F5F5F5; --muted:#9a9a9a; }
+  body.light { --bg:#FBF6F8; --surface:#FFFFFF; --line:#EADDE3; --accent:#C2567E; --text:#2B2024; --muted:#7A6A70; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; margin:0; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); display:flex; flex-direction:column; overflow:hidden; user-select:none; transition: background .3s ease, color .3s ease; }
+  main { flex:1; overflow-y:auto; padding: 16px 16px 24px; }
+  body.chat-full nav.tabs { display:none; }
+  body.chat-full main { padding:0; overflow:hidden; }
+  .screen { display:none; }
+  .screen.active { display:block; animation: screenIn .35s ease both; }
+  #chat.active, #room.active { display:flex; flex-direction:column; height:100%; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .screen.active .row, .screen.active .ip-card, .screen.active .hero, .screen.active .btn, .screen.active .form-card, .screen.active .announce { animation: rise .45s ease both; }
+  .screen.active .row:nth-child(2) { animation-delay: .06s; }
+  .screen.active .row:nth-child(3) { animation-delay: .12s; }
+  .screen.active .row:nth-child(4) { animation-delay: .18s; }
+  .screen.active .row:nth-child(5) { animation-delay: .24s; }
+  .screen.active .ip-card { animation-delay: .08s; }
+  .screen.active .btn { animation-delay: .14s; }
+  @keyframes screenIn { from { opacity:0; transform: translateX(14px); } to { opacity:1; transform:none; } }
+  @keyframes rise { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:none; } }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(111,209,138,.6); } 50% { box-shadow: 0 0 0 6px rgba(111,209,138,0); } }
+  @keyframes draw { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+  .section-title { font-size:.75rem; letter-spacing:2px; text-transform:uppercase; color: var(--accent); margin: 22px 4px 0; }
+  .section-title:first-child { margin-top:0; }
+
+  .hero { border-radius:20px; padding: 28px 22px; background: radial-gradient(circle at 85% 15%, rgba(244,166,189,.45), transparent 55%), var(--surface); border:1px solid var(--line); }
+  .hero h2 { margin:0 0 6px; font-size:2rem; font-weight:900; line-height:1.05; }
+  .hero h2 span { color: var(--accent); }
+  .hero p { margin:0; color: var(--muted); font-size:.95rem; }
+
+  .ip-card { margin-top:14px; background: var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .ip-card small { display:block; color: var(--muted); font-size:.72rem; letter-spacing:1px; text-transform:uppercase; }
+  .ip-card code { font-size:1.05rem; font-weight:700; }
+  .ip-card code.empty { color: var(--muted); font-weight:500; font-style:italic; }
+
+  .btn { display:block; border:0; border-radius:14px; padding:14px 18px; font-size:1rem; font-weight:800; background: var(--accent); color: var(--bg); cursor:pointer; width:100%; margin-top:14px; text-align:center; transition: transform .15s ease, filter .15s ease; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.ghost { background: transparent; color: var(--text); border:1px solid var(--line); }
+  .btn.small { width:auto; margin:0; padding:12px 18px; font-size:.9rem; border-radius:12px; }
+  .link-btn { display:block; width:100%; background:none; border:0; color: var(--accent); font-weight:700; font-size:.9rem; padding:10px; cursor:pointer; text-align:center; }
+
+  .list { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
+  .row { background: var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; gap:14px; align-items:flex-start; transition: transform .15s ease; }
+  .row:active { transform: scale(.98); }
+  .badge { flex:0 0 36px; height:36px; border-radius:12px; background: rgba(244,166,189,.15); color: var(--accent); display:flex; align-items:center; justify-content:center; font-weight:900; }
+  .row h3 { margin:0 0 4px; font-size:1rem; line-height:1.3; }
+  .row p { margin:0; color: var(--muted); font-size:.88rem; line-height:1.45; }
+  .admin-item { display:flex; gap:12px; align-items:flex-start; }
+  .admin-item > div { flex:1; min-width:0; }
+
+  .announce { margin-top:14px; background: var(--surface); border:1px solid var(--accent); border-radius:16px; padding:18px; }
+  .announce-tag { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:4px 10px; border-radius:999px; background: var(--accent); color: var(--bg); margin-bottom:10px; }
+  .announce h3 { margin:0 0 6px; font-size:1.05rem; }
+  .announce p { margin:0; color: var(--muted); font-size:.9rem; line-height:1.5; }
+  .ch { display:inline-block; font-family: Menlo, Consolas, "Courier New", monospace; font-size:.85rem; color: var(--accent); background: rgba(244,166,189,.12); padding:3px 8px; border-radius:6px; margin: 4px 4px 0 0; }
+
+  .form-card { margin-top:14px; background: var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .form-card input[type=text], .form-card input[type=email], .form-card input[type=password], .form-card input[type=date], .form-card textarea { width:100%; border:1px solid var(--line); border-radius:12px; background: var(--bg); color: var(--text); padding:12px; font-family: inherit; font-size:16px; outline:none; }
+  .form-card textarea { resize:none; }
+  .form-card input:focus, .form-card textarea:focus { border-color: var(--accent); }
+  .seg { display:flex; background: var(--bg); border:1px solid var(--line); border-radius:12px; padding:4px; gap:4px; }
+  .seg-btn { flex:1; border:0; background:transparent; color: var(--muted); padding:9px 0; border-radius:9px; font-weight:700; font-size:.85rem; cursor:pointer; transition: all .2s ease; }
+  .seg-btn.active { background: var(--accent); color: var(--bg); }
+  .file-pick { display:block; text-align:center; border:1px dashed var(--accent); border-radius:12px; padding:12px; color: var(--accent); font-weight:700; font-size:.9rem; cursor:pointer; }
+  .file-pick input { display:none; }
+  #fb-preview { width:100%; max-height:220px; object-fit:cover; border-radius:12px; }
+  .hint { font-size:.8rem; color: var(--muted); text-align:center; min-height:1em; }
+  .hint.ok { color:#6fd18a; }
+  .hint.err { color:#ff8a8a; }
+  .tag { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:3px 8px; border-radius:999px; background: rgba(244,166,189,.15); color: var(--accent); }
+  .sub-item { font-size:.78rem; color: var(--muted); margin-top:6px; }
+
+  .chat-head { display:flex; align-items:center; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .chat-head h2 { margin:0; font-size:1.05rem; color: var(--accent); flex:1; }
+  .back-btn { border:0; background: var(--surface); color: var(--text); border-radius:12px; width:40px; height:40px; font-size:1.4rem; line-height:1; cursor:pointer; }
+  .chat-box { margin-top:10px; flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px 2px; }
+  .msg { max-width:80%; padding:10px 14px; border-radius:16px; background: var(--surface); border:1px solid var(--line); font-size:.92rem; line-height:1.4; align-self:flex-start; animation: rise .3s ease both; overflow-wrap:anywhere; }
+  .msg.me { align-self:flex-end; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .msg .who { font-size:.72rem; color: var(--muted); margin-bottom:3px; font-weight:700; }
+  .msg.me .who { color: var(--bg); opacity:.75; }
+  .chat-input { display:flex; gap:8px; margin-top:12px; }
+  .chat-input input { flex:1; min-width:0; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background: var(--surface); color: var(--text); font-family: inherit; font-size:16px; outline:none; }
+  .chat-input input:focus { border-color: var(--accent); }
+  .chat-input .btn { margin-top:0; width:auto; }
+  .chat-gate { text-align:center; padding:14px; background: var(--surface); border:1px solid var(--line); border-radius:16px; margin-top:12px; }
+  .chat-gate p { margin:0; color: var(--muted); }
+  .chat-gate .btn { margin-top:10px; }
+
+  .switch { position:relative; width:50px; height:28px; flex:0 0 auto; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .switch span { position:absolute; inset:0; background: var(--line); border-radius:999px; transition: background .2s ease; cursor:pointer; }
+  .switch span::after { content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition: transform .2s ease; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(22px); }
+  .theme-btn { border:1px solid var(--line); background: var(--surface); color: var(--text); border-radius:999px; padding:8px 14px; font-size:.85rem; font-weight:700; cursor:pointer; flex:0 0 auto; }
+
+  nav.tabs { display:flex; background: var(--surface); border-top:1px solid var(--line); padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); }
+  nav.tabs button { flex:1; background:none; border:0; color: var(--muted); padding:6px 0; font-size:.68rem; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; transition: color .2s ease; }
+  nav.tabs button .ico { width:24px; height:24px; display:flex; align-items:center; justify-content:center; transition: transform .2s ease; }
+  nav.tabs button svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  nav.tabs button.active { color: var(--accent); }
+  nav.tabs button.active .ico { animation: pop .4s ease; }
+  nav.tabs button.active svg path, nav.tabs button.active svg circle, nav.tabs button.active svg rect { stroke-dasharray: 60; animation: draw .5s ease; }
+  nav.tabs button:active .ico { transform: scale(.85); }
+
+  /* Top bar + profile */
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom:1px solid var(--line); background: var(--bg); position:relative; z-index:15; }
+  .logo { width:28px; height:28px; border-radius:8px; vertical-align:middle; margin-right:6px; }
+  .brand { display:inline-flex; align-items:center; font-weight:900; letter-spacing:2px; color: var(--accent); font-size:.95rem; }
+  .avatar { width:38px; height:38px; border-radius:50%; border:2px solid var(--accent); background: var(--surface); color: var(--text); font-weight:800; cursor:pointer; overflow:hidden; padding:0; display:flex; align-items:center; justify-content:center; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .profile-wrap { position:relative; }
+  .menu { position:absolute; right:0; top:46px; min-width:210px; background: var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); overflow:hidden; animation: rise .2s ease both; z-index:30; }
+  .menu[hidden] { display:none; }
+  .menu-head { padding:12px 14px; border-bottom:1px solid var(--line); }
+  .menu-head strong { display:block; }
+  .menu-head small { color: var(--muted); }
+  .menu-item { display:block; width:100%; text-align:left; background:none; border:0; color: var(--text); padding:12px 14px; font-size:.95rem; font-weight:600; cursor:pointer; }
+  .menu-item:hover { background: var(--bg); }
+  .menu-item.danger { color:#ff8a8a; }
+
+  /* Popups */
+  .modal { position:fixed; inset:0; background: rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition: opacity .25s ease; z-index:50; }
+  .modal.open { opacity:1; pointer-events:auto; }
+  .sheet { width:100%; max-width:520px; max-height:90vh; overflow-y:auto; background: var(--surface); border-radius:22px 22px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(40px); transition: transform .3s ease; }
+  .modal.open .sheet { transform:none; }
+  .sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .sheet-head h3 { margin:0; color: var(--accent); font-size:1.05rem; }
+  .close { background:none; border:0; color: var(--text); font-size:1.7rem; cursor:pointer; padding:0 6px; line-height:1; }
+  .sheet-text { color: var(--muted); font-size:.92rem; line-height:1.5; margin:0 0 6px; }
+  .sheet .form-card { margin-top:10px; background:none; border:0; padding:0; }
+  .sheet .seg { margin-top:4px; }
+  .sheet input[type=text], .sheet input[type=email], .sheet input[type=password] { width:100%; border:1px solid var(--line); border-radius:12px; background: var(--bg); color: var(--text); padding:12px; font-family: inherit; font-size:16px; outline:none; }
+  .sheet input:focus { border-color: var(--accent); }
+  /* ===== Fabulous theme: glass, glow, shadows, motion ===== */
+  :root { --glass: rgba(27,27,27,.55); --glow: rgba(244,166,189,.45); }
+  body.light { --glass: rgba(255,255,255,.62); --glow: rgba(194,86,126,.35); }
+  body { background: radial-gradient(1100px 600px at 10% -10%, rgba(244,166,189,.22), transparent 60%), radial-gradient(900px 520px at 110% 110%, rgba(120,80,200,.25), transparent 60%), var(--bg); background-attachment: fixed; }
+  body.light { background: radial-gradient(1100px 600px at 10% -10%, rgba(244,166,189,.35), transparent 60%), radial-gradient(900px 520px at 110% 110%, rgba(255,210,225,.6), transparent 60%), var(--bg); background-attachment: fixed; }
+
+  main, nav.tabs { position:relative; z-index:1; }
+  .topbar { position:relative; z-index:15; }
+
+  .topbar, nav.tabs { background: var(--glass); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .topbar { border-bottom:1px solid rgba(244,166,189,.18); }
+  nav.tabs { border-top:1px solid rgba(244,166,189,.18); }
+  .brand { background: linear-gradient(90deg,#F4A6BD,#ffffff,#F4A6BD); background-size:200% auto; -webkit-background-clip:text; background-clip:text; color:transparent; animation: shimmer 4s linear infinite; text-shadow: 0 0 14px var(--glow); }
+  @keyframes shimmer { to { background-position: 200% center; } }
+  .avatar { box-shadow: 0 0 0 4px rgba(244,166,189,.15), 0 6px 18px rgba(0,0,0,.35); transition: transform .2s ease, box-shadow .2s ease; }
+  .avatar:hover { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(244,166,189,.2), 0 8px 22px var(--glow); }
+
+  .hero { position:relative; overflow:hidden; background: linear-gradient(135deg, rgba(244,166,189,.22), rgba(27,27,27,.6)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 20px 50px rgba(0,0,0,.4), 0 0 60px rgba(244,166,189,.15); }
+  .hero::before { content:""; position:absolute; width:260px; height:260px; right:-80px; top:-80px; border-radius:50%; background: radial-gradient(circle, rgba(244,166,189,.7), transparent 65%); filter: blur(10px); animation: float 6s ease-in-out infinite; pointer-events:none; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-18px,22px) scale(1.08); } }
+  .hero > * { position:relative; }
+  .hero h2 span { background: linear-gradient(90deg,#F4A6BD,#ffd6e3,#F4A6BD); background-size:200% auto; -webkit-background-clip:text; background-clip:text; color:transparent; animation: shimmer 5s linear infinite; }
+
+  .ip-card, .row, .form-card, .announce, .chat-gate, .menu {
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .row:hover, .ip-card:hover, .announce:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.35), 0 0 0 1px rgba(244,166,189,.25), 0 0 28px rgba(244,166,189,.12); }
+  .screen.active .announce { animation: rise .45s ease both, glowPulse 4s ease-in-out infinite; }
+  @keyframes glowPulse { 0%,100% { box-shadow: 0 10px 30px rgba(0,0,0,.28), 0 0 0 0 rgba(244,166,189,0); } 50% { box-shadow: 0 10px 30px rgba(0,0,0,.28), 0 0 28px 0 rgba(244,166,189,.25); } }
+  .badge { animation: badgePulse 3s ease-in-out infinite; }
+  @keyframes badgePulse { 0%,100% { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 0 8px rgba(244,166,189,0); } }
+  .section-title { text-shadow: 0 0 12px var(--glow); }
+  .tag { box-shadow: 0 0 12px var(--glow); }
+  .ch { box-shadow: 0 0 10px rgba(244,166,189,.15); }
+
+  .btn { background: linear-gradient(135deg, #F4A6BD, #ff8fb8 60%, #e27aa3); box-shadow: 0 10px 26px rgba(244,166,189,.35), inset 0 1px 0 rgba(255,255,255,.35); transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(244,166,189,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn.ghost { background: var(--glass); color: var(--text); box-shadow: 0 8px 22px rgba(0,0,0,.25); backdrop-filter: blur(10px); }
+  .theme-btn, .btn.small { box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+  .link-btn { text-shadow: 0 0 10px var(--glow); }
+  .seg { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .seg-btn.active { box-shadow: 0 6px 16px var(--glow); }
+
+  .form-card input[type=text], .form-card input[type=email], .form-card input[type=password], .form-card input[type=date], .form-card textarea,
+  .sheet input, .chat-input input { background: rgba(0,0,0,.25); }
+  body.light .form-card input[type=text], body.light .form-card input[type=email], body.light .form-card input[type=password], body.light .form-card input[type=date], body.light .form-card textarea,
+  body.light .sheet input, body.light .chat-input input { background: rgba(255,255,255,.7); }
+  .form-card input:focus, .form-card textarea:focus, .sheet input:focus, .chat-input input:focus { box-shadow: 0 0 0 3px rgba(244,166,189,.2); }
+
+  .msg { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .msg.me { background: linear-gradient(135deg,#F4A6BD,#e88fb0); box-shadow: 0 8px 22px var(--glow); }
+
+  nav.tabs button.active .ico { filter: drop-shadow(0 0 8px var(--glow)); }
+  nav.tabs button.active { text-shadow: 0 0 10px var(--glow); }
+
+  .modal { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .sheet { background: var(--glass); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 -20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); border-top:1px solid rgba(244,166,189,.25); }
+  .sheet .form-card { background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .menu { animation: rise .25s ease both; }
+
+  .hint.ok { text-shadow: 0 0 10px rgba(111,209,138,.4); }
+
+  /* ===== Performance mode: no blur, no looping animations, solid surfaces ===== */
+  *, *::before, *::after { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+  body { background-attachment: scroll !important; background: var(--bg) !important; }
+  .hero::before, .brand, .hero h2 span, .badge, .screen.active .announce, .status::before { animation: none !important; }
+  .brand, .hero h2 span { background: none !important; -webkit-text-fill-color: currentColor; color: var(--accent) !important; }
+  .topbar, nav.tabs { background: var(--surface) !important; box-shadow: none !important; }
+  .ip-card, .row, .form-card, .announce, .chat-gate, .menu, .hero, .sheet {
+    background: var(--surface) !important; box-shadow: 0 2px 8px rgba(0,0,0,.18) !important;
+  }
+  .row:hover, .ip-card:hover, .announce:hover { transform: none !important; box-shadow: 0 2px 8px rgba(0,0,0,.18) !important; }
+  .btn:hover:not(:disabled) { transform: none !important; }
+  .msg.me { box-shadow: none !important; }
+  .avatar:hover { transform: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero::before, .brand, .hero h2 span, .badge, .screen.active .announce { animation: none !important; }
+  }
+  /* ===== UI upgrade (lightweight: no blur, no looping animation) ===== */
+  .screen .section-title { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:2.4px; margin-top:26px; }
+  .screen .section-title::after { content:""; flex:1; height:1px; background: linear-gradient(90deg, rgba(244,166,189,.55), transparent); }
+  .hero { border-radius:24px; padding:30px 24px; border:1px solid rgba(244,166,189,.22); }
+  .hero h2 { font-size:2.2rem; letter-spacing:-.5px; }
+  .row, .ip-card, .announce, .form-card, .chat-gate { border-radius:20px; border-color: rgba(244,166,189,.14); }
+  .announce { border-color: rgba(244,166,189,.4); }
+  .badge { border-radius:14px; }
+  .ip-card code { font-family: Menlo, Consolas, "Courier New", monospace; font-size:1rem; }
+  .btn { border-radius:16px; letter-spacing:.2px; }
+  .btn.small { border-radius:14px; }
+  .avatar { width:40px; height:40px; }
+  .topbar { border-bottom:none; box-shadow: 0 1px 0 rgba(244,166,189,.15); }
+  .chat-head { border-bottom:none; padding-bottom:6px; }
+  .msg { border-radius:18px; }
+  .msg.me { border-bottom-right-radius:6px; }
+  .msg:not(.me) { border-bottom-left-radius:6px; }
+  .chat-input input { border-radius:18px; }
+  .sheet { border-radius:26px 26px 0 0; }
+  nav.tabs { padding-top:10px; }
+  nav.tabs button { border-radius:16px; padding:8px 0 6px; }
+  nav.tabs button.active { background: rgba(244,166,189,.16); }
+  .form-card input, .form-card textarea, .chat-input input { border-radius:14px; }
+  main { min-height:0; }
+  #chat.active, #room.active { height:100%; }
+  .chat-box { padding-bottom:8px; }
+  .chat-input { align-items:center; gap:6px; margin-top:8px; padding:6px 6px 6px 16px; background: var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .chat-input input { flex:1; background:transparent; border:0; padding:10px 0; box-shadow:none; }
+  .chat-input input:focus { box-shadow:none; }
+  .chat-input button { width:46px; height:46px; min-width:46px; border-radius:50%; padding:0; margin:0; font-size:0; display:flex; align-items:center; justify-content:center; }
+  .chat-input button::after { content:"\27A4"; font-size:20px; line-height:1; color: var(--bg); }
+  #chat-form, #room-form { padding-bottom: env(safe-area-inset-bottom); }
+  .stat-price { font-weight:800; color:var(--accent); white-space:nowrap; align-self:center; margin-left:8px; }
+
+  /* ===== v4.5 design ===== */
+  :root { --grad: linear-gradient(135deg,#ffd6e4 0%,#F4A6BD 45%,#d9739a 100%); --card: linear-gradient(160deg,#1f1f25,#17171c); }
+  body { background: radial-gradient(1000px 600px at 95% -15%, rgba(244,166,189,.16), transparent 60%), radial-gradient(800px 500px at -10% 105%, rgba(150,120,230,.12), transparent 60%), var(--bg) !important; }
+  .topbar { background: rgba(17,17,20,.86) !important; border-bottom: 1px solid rgba(244,166,189,.1) !important; box-shadow: none !important; }
+  .brand { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important; letter-spacing: 3px; font-size: 1.05rem; }
+  .avatar { border: 0 !important; background: var(--grad) !important; color: #17111a !important; box-shadow: 0 6px 18px rgba(244,166,189,.3) !important; }
+  .hero { position: relative; overflow: hidden; border-radius: 28px !important; padding: 32px 24px !important; background: linear-gradient(145deg,#2b1f35 0%,#1a1a1f 55%,#241a2c 100%) !important; border: 1px solid rgba(244,166,189,.25) !important; box-shadow: 0 18px 40px rgba(0,0,0,.45) !important; }
+  .hero::after { content: ""; position: absolute; right: -50px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(244,166,189,.5), transparent 65%); pointer-events: none; }
+  .hero h2 { font-size: 2.5rem !important; letter-spacing: -.8px; }
+  .hero h2 span { background: var(--grad) !important; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important; }
+  .hero p { color: #b9b3c2 !important; }
+  .section-title { color: #F4A6BD !important; font-size: .7rem !important; }
+  .section-title::after { background: linear-gradient(90deg, rgba(244,166,189,.6), transparent) !important; }
+  .ip-card, .row, .form-card, .chat-gate { background: var(--card) !important; border: 1px solid rgba(244,166,189,.12) !important; border-radius: 22px !important; box-shadow: 0 8px 22px rgba(0,0,0,.35) !important; }
+  .announce { background: linear-gradient(160deg, rgba(244,166,189,.18), #17171c 60%) !important; border: 1px solid rgba(244,166,189,.35) !important; border-radius: 22px !important; box-shadow: 0 10px 26px rgba(244,166,189,.08) !important; }
+  .announce-tag { background: var(--grad) !important; color: #17111a !important; }
+  .announce h3, .row h3 { color: #f5f2f7; }
+  .announce p, .row p { color: #aaa4b4 !important; }
+  .ip-card small { color: #F4A6BD !important; }
+  .ip-card code { color: #f5f2f7; }
+  .badge { background: var(--grad) !important; color: #17111a !important; border-radius: 14px !important; box-shadow: 0 4px 14px rgba(244,166,189,.3); }
+  .btn { background: var(--grad) !important; color: #17111a !important; border-radius: 18px !important; box-shadow: 0 10px 26px rgba(244,166,189,.28) !important; font-weight: 800; letter-spacing: .3px; }
+  .btn.ghost { background: rgba(255,255,255,.04) !important; color: var(--text) !important; border: 1px solid rgba(244,166,189,.25) !important; box-shadow: none !important; }
+  .theme-btn { border-radius: 14px !important; border-color: rgba(244,166,189,.25) !important; }
+  .ch { background: rgba(244,166,189,.12) !important; color: #ffd6e4 !important; border: 1px solid rgba(244,166,189,.2); border-radius: 999px !important; padding: 4px 10px !important; }
+  nav.tabs { position: relative; margin: 0 12px calc(12px + env(safe-area-inset-bottom)); padding: 8px 6px !important; border: 1px solid rgba(244,166,189,.16) !important; border-radius: 26px !important; background: rgba(23,23,28,.96) !important; box-shadow: 0 14px 34px rgba(0,0,0,.55) !important; }
+  nav.tabs button { border-radius: 18px !important; padding: 8px 0 !important; }
+  nav.tabs button.active { background: linear-gradient(135deg, rgba(244,166,189,.24), rgba(244,166,189,.08)) !important; color: #ffd6e4 !important; box-shadow: inset 0 0 0 1px rgba(244,166,189,.35); }
+  .sheet { background: #18181d !important; }
+  .msg.me { background: var(--grad) !important; color: #17111a !important; }
+  .form-card input, .form-card textarea, .sheet input, .chat-input input { border-radius: 16px !important; }
+  .screen.active .row, .screen.active .announce, .screen.active .ip-card, .screen.active .btn, .screen.active .form-card, .screen.active .hero { animation: none !important; }
+
+  /* ===== v4.6 fixes ===== */
+  .brand, .hero h2 span, .logo span { background: none !important; color: #F4A6BD !important; -webkit-text-fill-color: #F4A6BD !important; }
+  .hero h2 { color: #f5f2f7 !important; }
+  .ip-card > div { flex: 1; min-width: 0; }
+  .ip-card code { word-break: break-all; }
+  .ip-card .btn { margin-top: 0 !important; flex: 0 0 auto; }
+  .chat-closed { margin: 10px 0; padding: 12px; border-radius: 16px; background: rgba(244,166,189,.1); color: #F4A6BD; text-align: center; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand"><img src="icon.png" alt="" class="logo"> BLOSSOM</span>
+  <div class="profile-wrap">
+    <button class="avatar" id="avatar" onclick="toggleProfileMenu()" aria-label="Profile">?</button>
+    <div class="menu" id="profile-menu" hidden>
+      <div class="menu-head"><strong id="menu-name">Guest</strong><small id="menu-sub">Not signed in</small></div>
+      <button class="menu-item" id="menu-nick" onclick="openNickname()">Nickname</button>
+      <button class="menu-item danger" id="menu-logout" onclick="menuAuth()">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HOME -->
+  <div class="screen active" id="home">
+    <div class="hero">
+      <h2>Peaceful<br><span>Blossom SMP.</span></h2>
+      <p>Minimal survival. Quiet community. Java &amp; Bedrock.</p>
+    </div>
+
+    <div class="ip-card">
+      <div><small>Java Edition</small><code id="ip-java" class="empty">Not set yet</code></div>
+      <button class="btn small" onclick="copyIp(this, 'ip-java')">Copy</button>
+    </div>
+    <div class="ip-card">
+      <div><small>Bedrock Edition</small><code id="ip-bedrock" class="empty">Not set yet</code></div>
+      <button class="btn small" onclick="copyIp(this, 'ip-bedrock')">Copy</button>
+    </div>
+
+    <div id="announce-list"></div>
+
+    <div class="section-title">About the server</div>
+    <div class="list">
+      <div class="row"><div class="badge">S</div><div><h3>Survival realm</h3><p>Build, explore, and help each other. New players are always welcome.</p></div></div>
+      <div class="row"><div class="badge">E</div><div><h3>Weekend events</h3><p>Builds, hunts, and community nights every weekend.</p></div></div>
+      <div class="row"><div class="badge">P</div><div><h3>Platforms</h3><p>Java and Bedrock players can play together.</p></div></div>
+    </div>
+
+    <button class="btn" onclick="showTab('join')">How to join</button>
+    <button class="btn ghost" onclick="openDiscord()">Join our Discord</button>
+    <button class="btn ghost" onclick="shareServer()">Share server</button>
+  </div>
+
+  <!-- RULES -->
+  <div class="screen" id="rules">
+    <div class="section-title">Server rules</div>
+    <div class="list">
+      <div class="row"><div class="badge">1</div><div><h3>Be Respectful – No Harassment or Hate Speech</h3><p>Treat everyone with kindness. No bullying, discrimination, slurs, or personal attacks. Disagreements happen, but keep it civil. This is a friendly space for all players.</p></div></div>
+      <div class="row"><div class="badge">2</div><div><h3>No Griefing or Stealing</h3><p>Do not destroy, alter, or take from other players' builds or belongings without explicit permission. Respect claimed land and personal storage. Accidental damage should be reported and repaired.</p></div></div>
+      <div class="row"><div class="badge">3</div><div><h3>No Cheating or Exploits</h3><p>Use of hacked clients, X-ray, auto-clickers, duplication glitches, or any unfair advantage is banned. Play legitimately so everyone has a fair survival experience.</p></div></div>
+      <div class="row"><div class="badge">4</div><div><h3>Keep Chat and Builds Appropriate</h3><p>No spam, excessive caps, advertising other servers, or sharing NSFW or offensive content in chat or builds. Keep the environment welcoming for players of all ages.</p></div></div>
+      <div class="row"><div class="badge">5</div><div><h3>Respect Staff and Server Decisions</h3><p>Follow instructions from admins and mods. If you have an issue, report it privately rather than arguing in chat. Staff decisions are final, but you can appeal respectfully.</p></div></div>
+    </div>
+  </div>
+
+  <!-- FEEDBACK -->
+  <div class="screen" id="feedback">
+    <div class="section-title">Feedback &amp; issues</div>
+    <div class="form-card">
+      <div class="seg">
+        <button class="seg-btn active" onclick="setFbKind('feedback', this)">Feedback</button>
+        <button class="seg-btn" onclick="setFbKind('issue', this)">Issue</button>
+      </div>
+      <input id="fb-title" type="text" placeholder="Short title" maxlength="80">
+      <textarea id="fb-text" rows="5" placeholder="Describe your feedback or issue. Include the player name if it involves someone."></textarea>
+      <label class="file-pick">
+        <input type="file" id="fb-photo" accept="image/*" onchange="pickFbPhoto(this)">
+        <span id="fb-pick">Add a screenshot (optional)</span>
+      </label>
+      <img id="fb-preview" alt="" hidden>
+      <button class="btn" onclick="submitFeedback()">Send to staff</button>
+      <div class="hint" id="fb-hint">Only staff can see this.</div>
+    </div>
+
+    <div class="section-title">Your submissions</div>
+    <div class="list" id="fb-list"></div>
+  </div>
+
+  <!-- EXPLORE -->
+  <div class="screen" id="categories">
+    <div class="section-title">Categories</div>
+    <div id="cat-list"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="chat">
+    <div class="chat-head">
+      <button class="back-btn" onclick="showTab('home')" aria-label="Back">&#8249;</button>
+      <h2>Server chat</h2>
+    </div>
+    <div class="chat-closed" id="chat-closed" hidden>Chat is closed by staff right now.</div>
+    <div class="chat-box" id="chat-box"></div>
+    <div class="chat-gate" id="chat-gate" hidden>
+      <p>Sign in to chat with players.</p>
+      <button class="btn" onclick="openLoginPopup()">Sign in to chat</button>
+    </div>
+    <form class="chat-input" id="chat-form" onsubmit="sendChat(event)">
+      <input id="chat-text" type="text" placeholder="Message the server..." maxlength="200" autocomplete="off">
+      <button class="btn small" type="submit">Send</button>
+    </form>
+  </div>
+
+  <!-- ROOM (category chat) -->
+  <div class="screen" id="room">
+    <div class="chat-head">
+      <button class="back-btn" onclick="showTab('categories')" aria-label="Back">&#8249;</button>
+      <h2 id="room-title"></h2>
+      <span class="tag" id="room-role"></span>
+    </div>
+    <div class="chat-box" id="room-box"></div>
+    <form class="chat-input" id="room-form" onsubmit="sendRoom(event)" hidden>
+      <input id="room-text" type="text" placeholder="Message this channel..." maxlength="300" autocomplete="off">
+      <button class="btn small" type="submit">Send</button>
+    </form>
+    <div class="hint" id="room-notice" style="padding:12px 0;">Only staff can post here. You can read messages.</div>
+  </div>
+
+  <!-- ADMIN (opened from Settings, staff email only) -->
+  <div class="screen" id="admin">
+    <div class="chat-head">
+      <button class="back-btn" onclick="showTab('info')" aria-label="Back">&#8249;</button>
+      <h2>Admin panel</h2>
+    </div>
+
+    <div id="admin-gate" class="form-card">
+      <div class="hint" id="gate-msg">Enter the admin passcode to continue.</div>
+      <input id="admin-pin" type="password" placeholder="Passcode" autocomplete="off">
+      <button class="btn" onclick="unlockAdmin()">Unlock</button>
+      <div class="hint" id="pin-hint"></div>
+    </div>
+
+    <div id="admin-body" hidden>
+      <div class="hint" id="admin-note" style="margin-top:12px;"></div>
+      <div class="form-card" id="verify-box" hidden>
+        <div class="sheet-text">Your email must be verified before you can save changes.</div>
+        <button class="btn" onclick="resendVerify()">Resend verification email</button>
+        <button class="btn ghost" onclick="checkVerified()">I verified it, check again</button>
+        <div class="hint" id="verify-hint"></div>
+      </div>
+      <div class="section-title">Chat</div>
+      <div class="form-card">
+        <div class="sub-item" id="chat-state"></div>
+        <button class="btn" id="chat-toggle" onclick="toggleChatOpen()">Close chat</button>
+        <div class="hint" id="chat-hint"></div>
+      </div>
+      <div class="section-title">Server addresses</div>
+      <div class="form-card">
+        <input id="srv-java" type="text" placeholder="Java address, e.g. play.yourserver.net" autocomplete="off">
+        <input id="srv-bedrock" type="text" placeholder="Bedrock address, e.g. play.yourserver.net" autocomplete="off">
+        <input id="srv-discord" type="text" placeholder="Discord invite link, e.g. https://discord.gg/xxxx" autocomplete="off">
+        <button class="btn" onclick="saveServer()">Save addresses</button>
+        <div class="hint" id="srv-hint">Leave empty to show "Not set yet" on Home.</div>
+      </div>
+
+      <div class="section-title">New announcement</div>
+      <div class="form-card">
+        <input id="an-title" type="text" placeholder="Title" maxlength="80">
+        <textarea id="an-text" rows="3" placeholder="Message"></textarea>
+        <input id="an-date" type="date">
+        <button class="btn" onclick="addAnnouncement()">Publish announcement</button>
+        <div class="hint" id="an-hint"></div>
+      </div>
+      <div class="section-title">Announcements</div>
+      <div class="list" id="admin-ann"></div>
+
+      <div class="section-title">New category</div>
+      <div class="form-card">
+        <input id="cat-name" type="text" placeholder="Category name, e.g. EVENTS" maxlength="30">
+        <input id="cat-channels" type="text" placeholder="Channels, comma separated: weekend-builds, hunts">
+        <button class="btn" onclick="addCategory()">Add category</button>
+        <div class="hint" id="cat-hint"></div>
+      </div>
+      <div class="section-title">Categories</div>
+      <div class="list" id="admin-cats"></div>
+
+      <div class="section-title">Staff emails</div>
+      <div class="form-card" id="staff-add" hidden>
+        <input id="staff-email" type="email" placeholder="Gmail or email to give panel access" autocomplete="off">
+        <button class="btn" onclick="addStaff()">Add staff email</button>
+        <div class="hint" id="staff-hint"></div>
+      </div>
+      <div class="list" id="staff-list"></div>
+      <div class="hint" id="staff-note" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- JOIN (reached from Home) -->
+  <div class="screen" id="join">
+    <div class="section-title">Join in 3 steps</div>
+    <div class="list">
+      <div class="row"><div class="badge">1</div><div><h3>Open Minecraft</h3><p>Java or Bedrock edition, either works.</p></div></div>
+      <div class="row"><div class="badge">2</div><div><h3>Add the server</h3><p>Paste the Java or Bedrock address from the Home tab into Add Server.</p></div></div>
+      <div class="row"><div class="badge">3</div><div><h3>Read the rules</h3><p>Then start building. Say hi on Discord!</p></div></div>
+    </div>
+    <button class="btn" onclick="copyIp(this, 'ip-java')">Copy Java address</button>
+    <button class="btn ghost" onclick="copyIp(this, 'ip-bedrock')">Copy Bedrock address</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="info">
+    <div class="section-title">Settings</div>
+    <div class="list">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div><h3>Dark mode</h3><p>Switch between dark and light.</p></div>
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button>
+      </div>
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div><h3>Notifications</h3><p>Get alerts for events and server news.</p></div>
+        <label class="switch"><input type="checkbox" checked><span></span></label>
+      </div>
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div><h3>Language</h3><p>English</p></div>
+      </div>
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div><h3>Admin panel</h3><p>Enter the admin passcode.</p></div>
+        <button class="theme-btn" onclick="openAdmin()">Open</button>
+      </div>
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div><h3 id="acct-name">Guest</h3><p id="acct-sub">Sign in to chat and set a nickname</p></div>
+        <button class="theme-btn" id="authBtn" onclick="toggleAuth()">Sign in</button>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<nav class="tabs">
+  <button class="active" data-tab="home" onclick="showTab('home')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span>Home</button>
+  <button data-tab="rules" onclick="showTab('rules')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>Rules</button>
+  <button data-tab="feedback" onclick="showTab('feedback')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></svg></span>Feedback</button>
+  <button data-tab="categories" onclick="showTab('categories')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>Explore</button>
+  <button data-tab="chat" onclick="showTab('chat')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9.5L5 19v-3.5H4z"/></svg></span>Chat</button>
+  <button data-tab="info" onclick="showTab('info')">
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span>Settings</button>
+</nav>
+
+<!-- Nickname popup -->
+<div class="modal" id="nick-modal" onclick="if (event.target === this) closeModal('nick-modal')">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Nickname</h3><button class="close" onclick="closeModal('nick-modal')" aria-label="Close">&times;</button></div>
+    <p class="sheet-text">This name shows on your chat messages. Use 2 to 16 characters.</p>
+    <div class="form-card">
+      <input id="nick-input" type="text" maxlength="16" placeholder="Your nickname" autocomplete="off">
+      <button class="btn" onclick="saveNickname()">Save</button>
+      <div class="hint" id="nick-hint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase (compat SDK) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<script>
+  // ---- Firebase setup ----
+  const firebaseConfig = {
+    apiKey: "AIzaSyBVFGNdwSZnlTxAZyJQ42m7mAF9c6zDhPI",
+    authDomain: "store-3d8a7.firebaseapp.com",
+    databaseURL: "https://store-3d8a7-default-rtdb.firebaseio.com",
+    projectId: "store-3d8a7",
+    storageBucket: "store-3d8a7.firebasestorage.app",
+    messagingSenderId: "902550414419",
+    appId: "1:902550414419:web:9619be96c4c9daae3a12a6",
+    measurementId: "G-YRN35X7C3M"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+  const auth = firebase.auth();
+  const SERVER_TIME = firebase.database.ServerValue.TIMESTAMP;
+
+  // The owner account. Only this email can add or remove other staff emails.
+  const OWNER_EMAIL = 'marknituzay@gmail.com';
+
+  // ---- Helpers ----
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function toList(obj) { return obj ? Object.entries(obj).map(([id, v]) => ({ id, ...v })) : []; }
+  function byTime(a, b) { return (a.time || 0) - (b.time || 0); }
+  function encodeEmail(e) { return e.trim().toLowerCase().replace(/\./g, ','); }
+  function decodeEmail(k) { return k.replace(/,/g, '.'); }
+  function openLink(url) { window.open(url, '_blank'); }
+  function setHint(id, text, cls) { const h = document.getElementById(id); h.textContent = text; h.className = 'hint ' + cls; }
+  function fmtDate(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function twoTap(btn, fn) { // first tap arms, second tap deletes
+    if (btn.dataset.armed) { fn(); return; }
+    btn.dataset.armed = '1'; btn.textContent = 'Sure?';
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Delete'; }, 2500);
+  }
+  function readImage(file, cb) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ---- Navigation ----
+  function showTab(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === name));
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelector('main').scrollTop = 0;
+    renderAll();
+    document.body.classList.toggle('chat-full', name === 'chat' || name === 'room');
+  }
+
+  // ---- Theme ----
+  function toggleTheme() {
+    const light = document.body.classList.toggle('light');
+    document.getElementById('themeBtn').textContent = light ? 'Dark' : 'Light';
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+  }
+  (function applySavedTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    if (saved === 'light') { document.body.classList.add('light'); document.getElementById('themeBtn').textContent = 'Dark'; }
+  })();
+
+  // ---- Device identity for guest chat messages ----
+  const MY_UID = (() => {
+    try {
+      let id = localStorage.getItem('blossom_uid');
+      if (!id) { id = 'u' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('blossom_uid', id); }
+      return id;
+    } catch (e) { return 'anon'; }
+  })();
+
+  // ---- Public live data ----
+  let ANN = [], CATS = [], CHAT_MSGS = [], SERVER = { java: '', bedrock: '' };
+  database.ref('server').on('value', s => { SERVER = s.val() || { java: '', bedrock: '' }; renderServer(); renderChat(); renderChatToggle(); });
+  database.ref('announcements').on('value', s => { ANN = toList(s.val()); renderHomeAnnouncements(); renderAdmin(); });
+  database.ref('categories').on('value', s => { CATS = toList(s.val()); renderExplore(); renderAdmin(); });
+  database.ref('chat').limitToLast(100).on('value', s => { CHAT_MSGS = toList(s.val()).sort(byTime); renderChat(); });
+
+  let STORE = [];
+  function openDiscord() { window.open(SERVER.discord || 'https://discord.gg/', '_blank'); }
+  function renderStore() {
+    document.getElementById('store-list').innerHTML = STORE.map(it => `
+      <div class="row"><div class="badge">&#9733;</div><div style="flex:1;min-width:0;"><h3>${esc(it.name)}</h3><p>${esc(it.note || '')}</p></div><div class="stat-price">${esc(it.price || '')}</div></div>`).join('') || '<div class="hint">No store items yet.</div>';
+    document.getElementById('admin-store').innerHTML = STORE.map(it => `
+      <div class="row admin-item"><div><h3>${esc(it.name)}</h3><p>${esc(it.price || '')} &middot; ${esc(it.note || '')}</p></div><button class="theme-btn" onclick="twoTap(this, () => deleteStoreItem('${it.id}'))">Delete</button></div>`).join('') || '<div class="hint">No items.</div>';
+  }
+  function addStoreItem() {
+    const name = document.getElementById('st-name').value.trim();
+    const price = document.getElementById('st-price').value.trim();
+    const note = document.getElementById('st-note').value.trim();
+    if (!name) { setHint('st-hint', 'Enter an item name.', 'err'); return; }
+    database.ref('store').push({ name, price, note })
+      .then(() => { ['st-name', 'st-price', 'st-note'].forEach(i => { document.getElementById(i).value = ''; }); setHint('st-hint', 'Added!', 'ok'); })
+      .catch(() => setHint('st-hint', 'Could not save. Check your staff access.', 'err'));
+  }
+  function deleteStoreItem(id) {
+    database.ref('store/' + id).remove().catch(() => setHint('st-hint', 'Could not delete. Check your staff access.', 'err'));
+  }
+
+  // Redraw the visible lists every time a tab opens, so nothing shows up blank
+  function renderAll() {
+    renderExplore(); renderHomeAnnouncements(); renderMyFb();
+    const el = document.querySelector('.screen.active');
+    if (el) void el.offsetHeight;
+  }
+
+  function toggleChatOpen() {
+    if (!IS_STAFF) { setHint('chat-hint', 'Only staff can change this.', 'err'); return; }
+    const open = SERVER.chatOpen !== false;
+    database.ref('server/chatOpen').set(!open)
+      .then(() => setHint('chat-hint', open ? 'Chat closed for players.' : 'Chat is open.', 'ok'))
+      .catch(() => setHint('chat-hint', 'Could not change. Check your staff access.', 'err'));
+  }
+  function renderChatToggle() {
+    const open = SERVER.chatOpen !== false;
+    const btn = document.getElementById('chat-toggle');
+    const st = document.getElementById('chat-state');
+    if (btn) btn.textContent = open ? 'Close chat' : 'Open chat';
+    if (st) st.textContent = 'Chat is currently ' + (open ? 'open' : 'closed') + '.';
+  }
+
+  function renderServer() {
+    const j = document.getElementById('ip-java');
+    const b = document.getElementById('ip-bedrock');
+    j.textContent = SERVER.java || 'Not set yet';
+    b.textContent = SERVER.bedrock || 'Not set yet';
+    j.className = SERVER.java ? '' : 'empty';
+    b.className = SERVER.bedrock ? '' : 'empty';
+  }
+  function copyIp(btn, id) {
+    const ip = document.getElementById(id).textContent;
+    if (!SERVER.java && !SERVER.bedrock) return;
+    if (ip === 'Not set yet') return;
+    const done = () => { const old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = old, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(ip).then(done); else done();
+  }
+  function shareServer() {
+    const parts = [];
+    if (SERVER.java) parts.push('Java: ' + SERVER.java);
+    if (SERVER.bedrock) parts.push('Bedrock: ' + SERVER.bedrock);
+    if (!parts.length) return;
+    const text = 'Join Peaceful Blossom SMP! ' + parts.join(' | ');
+    if (navigator.share) navigator.share({ title: 'Peaceful Blossom SMP', text }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text);
+  }
+
+  function renderHomeAnnouncements() {
+    const list = ANN.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    document.getElementById('announce-list').innerHTML = list.map(a => `
+      <div class="announce">
+        <div class="announce-tag">Announcement &middot; ${fmtDate(a.date)}</div>
+        <h3>${esc(a.title)}</h3>
+        <p>${esc(a.text || '')}</p>
+      </div>`).join('');
+  }
+  function renderExplore() {
+    document.getElementById('cat-list').innerHTML = CATS.map(c => `
+      <div class="announce" style="cursor:pointer;" onclick="openRoom(\'${c.id}\')">
+        <div class="announce-tag">Category</div>
+        <h3>${esc(c.name)}</h3>
+        <p>${(c.channels || []).map(ch => '<code class="ch">#' + esc(ch) + '</code>').join(' ')}</p>
+        
+      </div>`).join('') || '<div class="hint">No categories yet.</div>';
+  }
+
+  // ---- Server chat (sign-in required to send) ----
+  function renderChat() {
+    const open = SERVER.chatOpen !== false;
+    const closedEl = document.getElementById('chat-closed');
+    if (closedEl) closedEl.hidden = open;
+    const formEl = document.getElementById('chat-form');
+    if (formEl) formEl.hidden = !USER || (!open && !IS_STAFF);
+    const box = document.getElementById('chat-box');
+    box.innerHTML = CHAT_MSGS.length ? CHAT_MSGS.map(m => {
+      const mine = m.uid === currentUid();
+      return `<div class="msg${mine ? ' me' : ''}"><div class="who">${mine ? 'You' : esc(m.who || 'Player')}</div>${esc(m.text)}</div>`;
+    }).join('') : '<div class="hint">No messages yet. Say hi!</div>';
+    box.scrollTop = box.scrollHeight;
+  }
+  function sendChat(e) {
+    e.preventDefault();
+    if (SERVER.chatOpen === false && !IS_STAFF) return;
+    if (!USER) { openLoginPopup(); return; }
+    const input = document.getElementById('chat-text');
+    const text = input.value.trim();
+    if (!text) return;
+    database.ref('chat').push({ uid: currentUid(), who: currentName(), text, time: SERVER_TIME })
+      .then(() => { input.value = ''; })
+      .catch(() => { input.placeholder = 'Could not send. Check your connection.'; });
+  }
+
+  // ---- Category chat rooms: everyone reads, only staff posts ----
+  let currentRoom = null, roomRef = null, roomMsgs = [];
+  const roomKey = name => name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '');
+  function openRoom(id) {
+    const c = CATS.find(x => x.id === id);
+    if (!c) return;
+    currentRoom = roomKey(c.name);
+    document.getElementById('room-title').textContent = '# ' + c.name.toLowerCase();
+    if (roomRef) roomRef.off('value', onRoomValue);
+    roomRef = database.ref('rooms/' + currentRoom).limitToLast(100);
+    roomRef.on('value', onRoomValue);
+    showTab('room');
+    renderRoom();
+  }
+  function onRoomValue(s) { roomMsgs = toList(s.val()).sort(byTime); renderRoom(); }
+  function renderRoom() {
+    const box = document.getElementById('room-box');
+    box.innerHTML = roomMsgs.length ? roomMsgs.map(m => `<div class="msg${m.staff ? ' me' : ''}"><div class="who">${esc(m.who)}</div>${esc(m.text)}</div>`).join('') : '<div class="hint">No messages yet.</div>';
+    box.scrollTop = box.scrollHeight;
+    document.getElementById('room-role').textContent = IS_STAFF ? 'Staff' : 'Read only';
+    document.getElementById('room-form').hidden = !IS_STAFF;
+    document.getElementById('room-notice').hidden = IS_STAFF;
+  }
+  function sendRoom(e) {
+    e.preventDefault();
+    if (!IS_STAFF || !currentRoom) return;
+    const input = document.getElementById('room-text');
+    const text = input.value.trim();
+    if (!text) return;
+    database.ref('rooms/' + currentRoom).push({ who: 'Staff', staff: true, text, time: SERVER_TIME })
+      .then(() => { input.value = ''; })
+      .catch(() => { const n = document.getElementById('room-notice'); n.textContent = 'Could not post. Check your staff access.'; n.hidden = false; });
+  }
+
+  // ---- Feedback & issues (players write; only staff can read in the database) ----
+  const MY_FB_KEY = 'blossom_my_feedback';
+  let fbKind = 'feedback', fbPhoto = null;
+  function setFbKind(k, btn) {
+    fbKind = k;
+    document.querySelectorAll('#feedback .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+  }
+  function pickFbPhoto(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    readImage(file, data => {
+      fbPhoto = data;
+      const p = document.getElementById('fb-preview');
+      p.src = data; p.hidden = false;
+      document.getElementById('fb-pick').textContent = 'Change screenshot';
+    });
+  }
+  function submitFeedback() {
+    const title = document.getElementById('fb-title').value.trim();
+    const text = document.getElementById('fb-text').value.trim();
+    if (!text) { setHint('fb-hint', 'Please describe it first.', 'err'); return; }
+    const entry = { kind: fbKind, title: title || (fbKind === 'issue' ? 'Issue' : 'Feedback'), text, time: SERVER_TIME, uid: MY_UID };
+    if (fbPhoto) entry.photo = fbPhoto;
+    database.ref('feedback').push(entry).then(() => {
+      const mine = loadMyFb();
+      mine.unshift({ kind: fbKind, title: entry.title, time: Date.now() });
+      try { localStorage.setItem(MY_FB_KEY, JSON.stringify(mine.slice(0, 50))); } catch (e) {}
+      document.getElementById('fb-title').value = '';
+      document.getElementById('fb-text').value = '';
+      document.getElementById('fb-photo').value = '';
+      fbPhoto = null;
+      document.getElementById('fb-preview').hidden = true;
+      document.getElementById('fb-pick').textContent = 'Add a screenshot (optional)';
+      setHint('fb-hint', 'Sent! Staff will review it.', 'ok');
+      renderMyFb();
+    }).catch(() => setHint('fb-hint', 'Could not send. Check your connection.', 'err'));
+  }
+  function loadMyFb() { try { return JSON.parse(localStorage.getItem(MY_FB_KEY) || '[]'); } catch (e) { return []; } }
+  function renderMyFb() {
+    const list = loadMyFb();
+    document.getElementById('fb-list').innerHTML = list.length ? list.map(e => `
+      <div class="row">
+        <div style="flex:1; min-width:0;">
+          <span class="tag">${e.kind === 'issue' ? 'Issue' : 'Feedback'}</span>
+          <h3 style="margin-top:6px;">${esc(e.title)}</h3>
+          <div class="sub-item">Sent ${new Date(e.time).toLocaleString()} &middot; Only staff can see this</div>
+        </div>
+      </div>`).join('') : '<div class="hint">Nothing sent from this device yet.</div>';
+  }
+  renderMyFb();
+
+  // ---- Login (email and password only) and staff check ----
+  let USER = null, IS_STAFF = false, IS_OWNER = false, adminsListening = false, STAFF_ERR = '';
+  let authMode = 'login';
+  function currentUid() { return USER ? USER.uid : MY_UID; }
+  function currentName() { return USER && USER.displayName ? USER.displayName : 'Player'; }
+
+  function setAuthMode(mode, btn) {
+    authMode = mode;
+    document.querySelectorAll('#auth-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('auth-title').textContent = mode === 'login' ? 'Log in' : 'Create account';
+    document.getElementById('auth-submit').textContent = mode === 'login' ? 'Log in' : 'Sign up';
+    document.getElementById('auth-pass').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+    document.getElementById('forgot-link').hidden = mode !== 'login';
+    setHint('auth-hint', '', '');
+  }
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openLoginPopup() { location.href = 'login.html'; }
+  function emailAuth() {
+    const email = document.getElementById('auth-email').value.trim();
+    const pass = document.getElementById('auth-pass').value;
+    if (!email || !pass) { setHint('auth-hint', 'Enter your email and password.', 'err'); return; }
+    setHint('auth-hint', 'Please wait...', '');
+    const job = authMode === 'login'
+      ? auth.signInWithEmailAndPassword(email, pass)
+      : auth.createUserWithEmailAndPassword(email, pass).then(cred =>
+          cred.user.updateProfile({ displayName: email.split('@')[0].slice(0, 16) })
+            .then(() => cred.user.sendEmailVerification())
+            .then(() => setHint('auth-hint', 'Account created. We sent a verification email to ' + email + '.', 'ok')));
+    job.then(() => {
+      document.getElementById('auth-pass').value = '';
+      if (USER) { updateAccountUI(); renderChat(); }
+    }).catch(err => setHint('auth-hint', authError(err), 'err'));
+  }
+  function authError(err) {
+    const messages = {
+      'auth/invalid-email': 'That email looks wrong.',
+      'auth/missing-password': 'Enter a password.',
+      'auth/weak-password': 'Password must be at least 6 characters.',
+      'auth/email-already-in-use': 'That email already has an account. Try Log in.',
+      'auth/invalid-credential': 'Wrong email or password.',
+      'auth/user-not-found': 'No account with that email.',
+      'auth/wrong-password': 'Wrong email or password.',
+      'auth/too-many-requests': 'Too many tries. Wait a bit and try again.',
+      'auth/operation-not-allowed': 'Email sign-in is not turned on in Firebase yet.',
+      'auth/network-request-failed': 'Network problem. Check your connection.'
+    };
+    return messages[err.code] || 'Something went wrong. Try again.';
+  }
+  function signOutUser() { auth.signOut().then(() => location.replace('login.html')); }
+  function toggleAuth() { USER ? signOutUser() : openLoginPopup(); }
+  function menuAuth() { closeMenu(); USER ? signOutUser() : openLoginPopup(); }
+  function toggleProfileMenu() {
+    if (!USER) { openLoginPopup(); return; }
+    document.getElementById('profile-menu').hidden = !document.getElementById('profile-menu').hidden;
+  }
+  function closeMenu() { document.getElementById('profile-menu').hidden = true; }
+  document.addEventListener('click', e => { if (!e.target.closest('.profile-wrap')) closeMenu(); });
+
+  // ---- Forgot password: Firebase sends its own reset email (your Firebase template) ----
+  function showForgot() {
+    document.getElementById('auth-seg').hidden = true;
+    document.querySelector('#auth-modal .form-card:not(#forgot-view)').hidden = true;
+    document.getElementById('forgot-view').hidden = false;
+    document.getElementById('auth-title').textContent = 'Reset password';
+    document.getElementById('fp-email').value = document.getElementById('auth-email').value.trim();
+    document.getElementById('fp-send').disabled = false;
+    setHint('fp-hint', '', '');
+  }
+  function hideForgot() {
+    document.getElementById('forgot-view').hidden = true;
+    document.getElementById('auth-seg').hidden = false;
+    document.querySelector('#auth-modal .form-card:not(#forgot-view)').hidden = false;
+    document.getElementById('auth-title').textContent = authMode === 'login' ? 'Log in' : 'Create account';
+  }
+  function fpSendReset() {
+    const email = document.getElementById('fp-email').value.trim();
+    if (!email) { setHint('fp-hint', 'Enter your email.', 'err'); return; }
+    document.getElementById('fp-send').disabled = true;
+    setHint('fp-hint', 'Sending...', '');
+    auth.sendPasswordResetEmail(email)
+      .then(() => setHint('fp-hint', 'If an account exists for this email, a reset email is on its way. Check your spam folder too.', 'ok'))
+      .catch(err => {
+        document.getElementById('fp-send').disabled = false;
+        setHint('fp-hint', err.code === 'auth/invalid-email' ? 'That email looks wrong.' : 'Could not send. Try again.', 'err');
+      });
+  }
+
+  // ---- Nickname ----
+  function openNickname() {
+    closeMenu();
+    if (!USER) { openLoginPopup(); return; }
+    document.getElementById('nick-input').value = USER.displayName || '';
+    setHint('nick-hint', '', '');
+    openModal('nick-modal');
+  }
+  function saveNickname() {
+    const nick = document.getElementById('nick-input').value.trim();
+    if (!USER) { openLoginPopup(); return; }
+    if (!/^[A-Za-z0-9_ ]{2,16}$/.test(nick)) { setHint('nick-hint', 'Use 2 to 16 letters, numbers, spaces, or underscores.', 'err'); return; }
+    USER.updateProfile({ displayName: nick }).then(() => {
+      closeModal('nick-modal');
+      updateAccountUI();
+      renderChat();
+      renderRoom();
+    }).catch(() => setHint('nick-hint', 'Could not save. Try again.', 'err'));
+  }
+
+  // Staff check: verified email that is the owner or listed under admins/
+  function listenAdmins() {
+    if (adminsListening) return;
+    adminsListening = true;
+    database.ref('staffList').on('value', s => {
+      const obj = {};
+      (typeof s.val() === 'string' ? s.val() : '').split(',').filter(Boolean).forEach(e => { obj[encodeEmail(e)] = true; });
+      renderStaffList(obj);
+    }, () => {});
+  }
+  auth.onAuthStateChanged(async user => {
+    // Only signed-in, verified accounts may use the app
+    if (!user || !user.emailVerified) { location.replace('login.html'); return; }
+    USER = user;
+    IS_STAFF = false;
+    updateAccountUI();
+    IS_OWNER = false;
+    if (user && user.emailVerified) {
+      const email = (user.email || '').toLowerCase();
+      if (email === OWNER_EMAIL) {
+        IS_OWNER = true;
+        IS_STAFF = true;
+      } else {
+        try {
+          const snap = await Promise.race([database.ref('staffList').once('value'), new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout', message: 'staff check timed out' }), 8000))]);
+          IS_STAFF = typeof snap.val() === 'string' && snap.val().includes(',' + email + ',');
+        } catch (e) { IS_STAFF = false; STAFF_ERR = e.code || e.message || 'unknown'; }
+      }
+    }
+    if (IS_STAFF) listenAdmins();
+    updateAccountUI();
+    renderChat();
+    renderRoom();
+    renderAdmin();
+  });
+
+  function updateAccountUI() {
+    document.getElementById('acct-name').textContent = USER ? (USER.displayName || 'Signed in') : 'Guest';
+    document.getElementById('acct-sub').textContent = !USER ? 'Sign in to chat and set a nickname'
+      : (!USER.emailVerified ? 'Verify your email to unlock staff access' : (IS_STAFF ? 'Staff account' : 'Signed in as a player'));
+    document.getElementById('authBtn').textContent = USER ? 'Sign out' : 'Sign in';
+    const av = document.getElementById('avatar');
+    if (USER && USER.photoURL) av.innerHTML = '<img src="' + esc(USER.photoURL) + '" alt="">';
+    else av.textContent = USER && USER.displayName ? USER.displayName[0].toUpperCase() : '?';
+    document.getElementById('menu-name').textContent = USER ? (USER.displayName || 'Player') : 'Guest';
+    document.getElementById('menu-sub').textContent = USER ? (IS_STAFF ? 'Staff' : 'Player') : 'Not signed in';
+    document.getElementById('menu-logout').textContent = USER ? 'Log out' : 'Sign in';
+    document.getElementById('menu-nick').hidden = !USER;
+    document.getElementById('chat-form').hidden = !USER;
+    document.getElementById('chat-gate').hidden = !!USER;
+  }
+
+  // ---- Admin panel ----
+  const ADMIN_PASSCODE = '48033_myserver';
+  let ADMIN_OPEN = false;
+  function openAdmin() {
+    showTab('admin');
+    document.getElementById('admin-gate').hidden = ADMIN_OPEN;
+    document.getElementById('admin-body').hidden = !ADMIN_OPEN;
+    if (ADMIN_OPEN) {
+      document.getElementById('srv-java').value = SERVER.java || '';
+      document.getElementById('srv-bedrock').value = SERVER.bedrock || '';
+      document.getElementById('srv-discord').value = SERVER.discord || '';
+      renderAdmin();
+    }
+  }
+  function unlockAdmin() {
+    const pin = document.getElementById('admin-pin').value;
+    if (pin !== ADMIN_PASSCODE) { setHint('pin-hint', 'Wrong passcode.', 'err'); return; }
+    ADMIN_OPEN = true;
+    document.getElementById('admin-pin').value = '';
+    setHint('pin-hint', '', '');
+    openAdmin();
+  }
+  function saveServer() {
+    const java = document.getElementById('srv-java').value.trim();
+    const bedrock = document.getElementById('srv-bedrock').value.trim();
+    const discord = document.getElementById('srv-discord').value.trim();
+    database.ref('server').update({ java, bedrock, discord })
+      .then(() => setHint('srv-hint', 'Saved!', 'ok'))
+      .catch(() => setHint('srv-hint', 'Could not save. Check your staff access.', 'err'));
+  }
+  function renderAdmin() {
+    if (!document.getElementById('an-date').value) document.getElementById('an-date').value = new Date().toLocaleDateString('en-CA');
+    document.getElementById('admin-ann').innerHTML = ANN.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(a => `
+      <div class="row admin-item"><div>
+        <div class="sub-item" style="margin:0 0 4px">${fmtDate(a.date)}</div>
+        <h3>${esc(a.title)}</h3><p>${esc(a.text || '')}</p>
+      </div><button class="theme-btn" onclick="twoTap(this, () => deleteAnnouncement('${a.id}'))">Delete</button></div>`).join('') || '<div class="hint">No announcements.</div>';
+    document.getElementById('admin-cats').innerHTML = CATS.map(c => `
+      <div class="row admin-item"><div>
+        <h3>${esc(c.name)}</h3><p>${(c.channels || []).map(ch => '#' + esc(ch)).join(' &middot; ')}</p>
+      </div><button class="theme-btn" onclick="twoTap(this, () => deleteCategory('${c.id}'))">Delete</button></div>`).join('') || '<div class="hint">No categories.</div>';
+    const unverified = USER && !USER.emailVerified;
+    document.getElementById('admin-note').textContent = IS_STAFF ? 'Signed in as staff. Changes will save.'
+      : (unverified ? 'Signed in as ' + USER.email + ', but this email is not verified yet, so saving is blocked.'
+      : 'Passcode unlocks this panel. Saving also needs you signed in with a staff email.');
+    document.getElementById('verify-box').hidden = !unverified;
+    const who = USER ? (USER.email + (USER.emailVerified ? ' (verified)' : ' (not verified)') + ' · staff: ' + (IS_STAFF ? 'yes' : 'no')) : 'not signed in';
+    document.getElementById('admin-note').textContent += '  [Account: ' + who + (STAFF_ERR ? ' · error: ' + STAFF_ERR : '') + ']';
+    document.getElementById('staff-add').hidden = !IS_OWNER;
+    document.getElementById('staff-note').textContent = IS_OWNER ? '' : 'Only the owner can add or remove staff emails.';
+    if (IS_STAFF && !adminsListening) listenAdmins();
+  }
+  function resendVerify() {
+    if (!USER) return;
+    setHint('verify-hint', 'Sending...', '');
+    USER.sendEmailVerification()
+      .then(() => setHint('verify-hint', 'Sent to ' + USER.email + '. Check your inbox and spam folder.', 'ok'))
+      .catch(err => setHint('verify-hint', err.code === 'auth/too-many-requests' ? 'Too many emails sent. Wait a few minutes.' : 'Could not send. Try again.', 'err'));
+  }
+  function checkVerified() {
+    if (!USER) return;
+    setHint('verify-hint', 'Checking...', '');
+    USER.reload()
+      .then(() => auth.currentUser.getIdToken(true))
+      .then(() => location.reload())
+      .catch(() => setHint('verify-hint', 'Could not check. Try again.', 'err'));
+  }
+  function renderStaffList(admins) {
+    const rows = [`<div class="row admin-item"><div><h3>${esc(OWNER_EMAIL)}</h3><p>Owner</p></div></div>`];
+    Object.keys(admins).forEach(key => {
+      if (!admins[key]) return;
+      const email = decodeEmail(key);
+      if (email === OWNER_EMAIL) return;
+      rows.push(`<div class="row admin-item"><div><h3>${esc(email)}</h3><p>Staff</p></div>${IS_OWNER ? `<button class="theme-btn" onclick="twoTap(this, () => removeStaff('${key}'))">Remove</button>` : ''}</div>`);
+    });
+    document.getElementById('staff-list').innerHTML = rows.join('');
+  }
+  function addStaff() {
+    if (!IS_OWNER) return;
+    const email = document.getElementById('staff-email').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setHint('staff-hint', 'Enter a valid email.', 'err'); return; }
+    const ref = database.ref('staffList');
+    ref.once('value').then(s => {
+      const cur = typeof s.val() === 'string' ? s.val() : ',';
+      if (cur.includes(',' + email + ',')) { setHint('staff-hint', 'That email is already staff.', 'err'); return; }
+      return ref.set(cur + email + ',').then(() => {
+        document.getElementById('staff-email').value = '';
+        setHint('staff-hint', 'Added. They can sign in with a verified account.', 'ok');
+      });
+    }).catch(() => setHint('staff-hint', 'Could not add. Check the owner account.', 'err'));
+  }
+  function removeStaff(key) {
+    if (!IS_OWNER) return;
+    const email = decodeEmail(key);
+    const ref = database.ref('staffList');
+    ref.once('value')
+      .then(s => ref.set((typeof s.val() === 'string' ? s.val() : ',').replace(',' + email + ',', ',')))
+      .catch(() => setHint('staff-hint', 'Could not remove.', 'err'));
+  }
+  function addAnnouncement() {
+    const title = document.getElementById('an-title').value.trim();
+    const text = document.getElementById('an-text').value.trim();
+    const date = document.getElementById('an-date').value;
+    if (!title || !date) { setHint('an-hint', 'Add a title and a date.', 'err'); return; }
+    database.ref('announcements').push({ title, text, date })
+      .then(() => {
+        document.getElementById('an-title').value = '';
+        document.getElementById('an-text').value = '';
+        setHint('an-hint', 'Published!', 'ok');
+      })
+      .catch(() => setHint('an-hint', 'Could not save. Check your staff access.', 'err'));
+  }
+  function deleteAnnouncement(id) {
+    database.ref('announcements/' + id).remove().catch(() => setHint('an-hint', 'Could not delete. Check your staff access.', 'err'));
+  }
+  function slug(s) { return s.trim().toLowerCase().replace(/^#/, '').replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, ''); }
+  function addCategory() {
+    const name = document.getElementById('cat-name').value.trim();
+    const channels = document.getElementById('cat-channels').value.split(',').map(slug).filter(Boolean);
+    if (!name) { setHint('cat-hint', 'Give the category a name.', 'err'); return; }
+    database.ref('categories').push({ name: name.toUpperCase(), channels })
+      .then(() => {
+        document.getElementById('cat-name').value = '';
+        document.getElementById('cat-channels').value = '';
+        setHint('cat-hint', 'Category added!', 'ok');
+      })
+      .catch(() => setHint('cat-hint', 'Could not save. Check your staff access.', 'err'));
+  }
+  function deleteCategory(id) {
+    database.ref('categories/' + id).remove().catch(() => setHint('cat-hint', 'Could not delete. Check your staff access.', 'err'));
+  }
+
+  // ---- Nickname / chat name helpers already used above ----
+  renderServer();
+  renderExplore();
+  renderHomeAnnouncements();
+
+
+  // ---- Keyboard: keep the field you're typing in visible above the keyboard ----
+  document.addEventListener('focusin', e => {
+    if (!e.target.matches('input, textarea')) return;
+    setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+  });
+  if (window.visualViewport) {
+    const syncKeyboard = () => {
+      document.documentElement.style.setProperty('--vh-keyboard', window.visualViewport.height + 'px');
+    };
+    window.visualViewport.addEventListener('resize', syncKeyboard);
+    syncKeyboard();
+  }
+</script>
+</body>
+</html>
