@@ -192,6 +192,7 @@
   <div class="screen" id="news">
     <div class="section-title">Announcements</div>
     <div class="list" id="news-list"></div>
+    <div class="hint" id="news-hint" style="margin-top:12px;"></div>
   </div>
 
   <!-- RULES -->
@@ -561,20 +562,20 @@
     const list = ANN.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const cards = list.map(a => {
       const r = reactCounts(a.id);
-      const off = !USER ? ' disabled' : '';
       return `
       <div class="announce">
         <div class="announce-tag">Announcement &middot; ${fmtDate(a.date)}</div>
         <h3>${esc(a.title)}</h3>
         <p>${esc(a.text || '')}</p>
         <div class="react-bar">
-          <button class="react${r.mine === 'like' ? ' on' : ''}"${off} onclick="toggleReact('${a.id}', 'like')">Like ${r.likes}</button>
-          <button class="react${r.mine === 'dislike' ? ' on' : ''}"${off} onclick="toggleReact('${a.id}', 'dislike')">Dislike ${r.dislikes}</button>
+          <button class="react${r.mine === 'like' ? ' on' : ''}"onclick="toggleReact('${a.id}', 'like')">Like ${r.likes}</button>
+          <button class="react${r.mine === 'dislike' ? ' on' : ''}"onclick="toggleReact('${a.id}', 'dislike')">Dislike ${r.dislikes}</button>
           <button class="react" onclick="openComments('${a.id}')">Comments ${commentCount(a.id)}</button>
         </div>
       </div>`;
     }).join('');
     document.getElementById('news-list').innerHTML = cards || '<div class="hint">No announcements yet.</div>';
+    document.getElementById('news-hint').textContent = '';
   }
   // Likes and dislikes: one per person (anonymous account id). Stored at announcementReacts/{id}/{uid}
   let REACTS = {}, COMMENTS = {}, OPEN_ANN = null;
@@ -588,10 +589,10 @@
   }
   function commentCount(id) { return Object.keys(COMMENTS[id] || {}).length; }
   function toggleReact(id, kind) {
-    if (!USER) return;
+    if (!USER) { setHint('news-hint', 'Connecting... try again in a moment.', 'err'); return; }
     const mine = (REACTS[id] || {})[USER.uid];
     database.ref('announcementReacts/' + id + '/' + USER.uid).set(mine === kind ? null : kind)
-      .catch(() => {});
+      .catch(err => setHint('news-hint', 'Could not save: ' + (err.code || 'unknown error'), 'err'));
   }
   function openComments(id) {
     OPEN_ANN = id;
@@ -611,13 +612,14 @@
   }
   function postComment(e) {
     e.preventDefault();
-    if (!USER || !USER.displayName) { openNickname(); return; }
+    if (!USER) { setHint('cm-hint', 'Connecting... try again in a moment.', 'err'); return; }
+    if (!USER.displayName) { openNickname(); return; }
     const input = document.getElementById('cm-text');
     const text = input.value.trim();
     if (!text || !OPEN_ANN) return;
     database.ref('announcementComments/' + OPEN_ANN).push({ uid: USER.uid, who: USER.displayName, text, time: SERVER_TIME })
       .then(() => { input.value = ''; setHint('cm-hint', '', ''); })
-      .catch(() => setHint('cm-hint', 'Could not post. Try again.', 'err'));
+      .catch(err => setHint('cm-hint', 'Could not post: ' + (err.code || 'unknown error'), 'err'));
   }
   function renderExplore() {
     document.getElementById('cat-list').innerHTML = CATS.map(c => `
@@ -789,7 +791,7 @@
   }
   auth.onAuthStateChanged(async user => {
     // Only signed-in, verified accounts may use the app
-    if (!user) { auth.signInAnonymously().catch(() => {}); return; }
+    if (!user) { auth.signInAnonymously().catch(err => { setHint('news-hint', 'Could not connect: ' + (err.code || 'unknown') + '. Turn on Anonymous sign-in in Firebase.', 'err'); setHint('cm-hint', 'Could not connect.', 'err'); }); return; }
     USER = user;
     IS_STAFF = false;
     updateAccountUI();
@@ -811,6 +813,7 @@
     renderChat();
     renderRoom();
     renderAdmin();
+    renderHomeAnnouncements();
     if (!user.displayName) openModal('nick-modal');
   });
 
