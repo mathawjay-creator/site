@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F0E12">
+<title>Blossom · Codes</title>
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+  :root { --bg:#0F0E12; --card:#1E1B24; --line:#2E2934; --accent:#F4A6BD; --text:#F4F0F6; --muted:#8F8796; --grad:linear-gradient(135deg,#FFD6E4,#F4A6BD 50%,#D98BB0); }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; font-family:"Helvetica Neue", Arial, sans-serif; background: radial-gradient(900px 420px at 50% -120px, rgba(244,166,189,.16), transparent 70%), var(--bg); color:var(--text); display:flex; flex-direction:column; }
+  .topbar { height:60px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:2.4px; color:var(--accent); font-size:.95rem; text-decoration:none; }
+  .logo { width:30px; height:30px; border-radius:9px; }
+  .back { color:var(--text); text-decoration:none; font-weight:700; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:.85rem; }
+  main { width:100%; max-width:480px; margin:0 auto; padding:32px 18px; }
+  h1 { margin:0 0 6px; font-size:1.6rem; }
+  .sub { color:var(--muted); margin:0 0 22px; line-height:1.5; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:20px; display:grid; gap:12px; }
+  input { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:14px; font:inherit; font-size:16px; text-transform:uppercase; letter-spacing:1px; outline:none; }
+  input:focus { border-color:var(--accent); }
+  .btn { border:0; border-radius:999px; padding:14px; font:inherit; font-weight:800; background:var(--grad); color:#17111a; cursor:pointer; box-shadow:0 8px 20px rgba(244,166,189,.25); }
+  .btn:disabled { opacity:.5; }
+  .hint { min-height:1.3em; font-size:.9rem; color:var(--muted); line-height:1.4; }
+  .hint.ok { color:#6fd18a; }
+  .hint.err { color:#ff8a8a; }
+  .reward { text-align:center; padding:18px; border-radius:18px; background:linear-gradient(160deg, rgba(244,166,189,.2), var(--card) 70%); border:1px solid rgba(244,166,189,.35); }
+  .reward strong { display:block; font-size:1.15rem; color:var(--accent); margin-bottom:6px; }
+  .sub-note { color:var(--muted); font-size:.9rem; line-height:1.5; margin:0 0 18px; }
+  .list { display:grid; gap:14px; }
+  .code-card { background:linear-gradient(160deg, rgba(244,166,189,.16), var(--card) 65%); border:1px solid rgba(244,166,189,.3); border-radius:22px; padding:20px; }
+  .code-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:1.2rem; font-weight:800; letter-spacing:1.5px; color:var(--accent); word-break:break-all; }
+  .reward-text { margin:8px 0 0; font-size:1rem; font-weight:700; }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .pill { font-size:.78rem; font-weight:700; padding:6px 11px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .pill.left { color:#17111a; background:var(--grad); border-color:transparent; }
+  .how { margin-top:24px; padding:16px 18px; border-radius:18px; background:var(--card); border:1px solid var(--line); line-height:1.6; font-size:.95rem; }
+  .how strong { color:var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="icon.png" alt="" class="logo"> BLOSSOM</a>
+  <a class="back" href="index.html">Back</a>
+</header>
+<main>
+  <h1>Codes</h1>
+  <p class="sub-note">Codes available for Peaceful Blossom SMP. Ask staff if you need help with one.</p>
+  <div class="list" id="codes"></div>
+  <div class="hint" id="status" style="margin-top:14px;"></div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+  // Same Firebase project as the main app
+  const firebaseConfig = {
+      apiKey: "AIzaSyD-IAzqX0pjc8VDdrrTeC4WJiiRUgQgeCE",
+      authDomain: "store-3d8a7.firebaseapp.com",
+      databaseURL: "https://store-3d8a7-default-rtdb.firebaseio.com",
+      projectId: "store-3d8a7",
+      storageBucket: "store-3d8a7.firebasestorage.app",
+      messagingSenderId: "902550414419",
+      appId: "1:902550414419:web:b798abd271db081e3a12a6",
+      measurementId: "G-WNV7T92Y7C"
+    };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  let CODES = {}, CLAIMS = {};
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function render() {
+    const now = Date.now();
+    const cards = Object.keys(CODES).sort().map(name => {
+      const c = CODES[name];
+      const used = Object.keys(CLAIMS[name] || {}).length;
+      const expired = c.expires && now > c.expires;
+      const soldOut = c.maxUses && used >= c.maxUses;
+      if (c.active !== true || expired || soldOut) return '';
+      const left = c.maxUses ? (c.maxUses - used) + ' of ' + c.maxUses + ' left' : 'Unlimited';
+      const exp = c.expires ? 'Ends ' + new Date(c.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No end date';
+      return `<div class="code-card">
+        <div class="code-name">${esc(name)}</div>
+        <p class="reward-text">${esc(c.reward || 'Reward')}</p>
+        <div class="meta"><span class="pill left">${esc(left)}</span><span class="pill">${esc(exp)}</span></div>
+      </div>`;
+    }).join('');
+    document.getElementById('codes').innerHTML = cards || '<div class="hint">No codes available right now.</div>';
+  }
+
+  db.ref('redeemCodes').on('value', s => { CODES = s.val() || {}; render(); },
+    err => { document.getElementById('status').textContent = 'Could not load codes: ' + err.code; document.getElementById('status').className = 'hint err'; });
+  db.ref('redeemClaims').on('value', s => { CLAIMS = s.val() || {}; render(); });
+</script>
+</body>
+</html>

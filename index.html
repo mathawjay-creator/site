@@ -153,6 +153,7 @@
       <div class="menu-head"><strong id="menu-name">Guest</strong><small id="menu-sub">Player</small></div>
       <button class="menu-item" onclick="openNickname()">Change nickname</button>
       <button class="menu-item" onclick="toggleTheme(); closeMenu();">Light / dark mode</button>
+      <button class="menu-item" onclick="location.href='redeem.html'">Codes</button>
       <button class="menu-item" onclick="openAdminFromMenu()">Admin panel</button>
     </div>
   </div>
@@ -329,6 +330,17 @@
       </div>
       <div class="section-title">Categories</div>
       <div class="list" id="admin-cats"></div>
+
+      <div class="section-title">Redeem codes</div>
+      <div class="form-card">
+        <input id="rc-code" type="text" placeholder="Code, e.g. SPRING-2026" maxlength="32" autocapitalize="characters" autocomplete="off">
+        <input id="rc-reward" type="text" placeholder="Reward shown to players" maxlength="80">
+        <input id="rc-max" type="number" min="0" placeholder="Max uses (0 = unlimited)">
+        <input id="rc-expires" type="date">
+        <button class="btn" onclick="addRedeemCode()">Add code</button>
+        <div class="hint" id="rc-hint"></div>
+      </div>
+      <div class="list" id="admin-codes"></div>
 
       <div class="section-title">Staff emails</div>
       <div class="form-card" id="staff-add" hidden>
@@ -845,6 +857,55 @@
     }
   }
   function openAdminFromMenu() { closeMenu(); openAdmin(); }
+
+  // ---- Redeem codes (shown on the Codes page) ----
+  let REDEEM = {}, REDEEM_CLAIMS = {};
+  database.ref('redeemCodes').on('value', s => { REDEEM = s.val() || {}; renderAdminCodes(); });
+  database.ref('redeemClaims').on('value', s => { REDEEM_CLAIMS = s.val() || {}; renderAdminCodes(); });
+  function addRedeemCode() {
+    const code = document.getElementById('rc-code').value.trim().toUpperCase();
+    const reward = document.getElementById('rc-reward').value.trim();
+    const max = Math.max(0, parseInt(document.getElementById('rc-max').value, 10) || 0);
+    const exp = document.getElementById('rc-expires').value;
+    if (!/^[A-Z0-9-]{3,32}$/.test(code)) { setHint('rc-hint', 'Code: 3–32 letters, numbers, or dashes.', 'err'); return; }
+    if (!reward) { setHint('rc-hint', 'Add the reward text.', 'err'); return; }
+    if (REDEEM[code]) { setHint('rc-hint', 'That code already exists. Delete it first to replace it.', 'err'); return; }
+    const entry = { reward, active: true, maxUses: max };
+    if (exp) entry.expires = new Date(exp + 'T23:59:59').getTime();
+    database.ref('redeemCodes/' + code).set(entry)
+      .then(() => {
+        ['rc-code', 'rc-reward', 'rc-max', 'rc-expires'].forEach(id => { document.getElementById(id).value = ''; });
+        setHint('rc-hint', 'Code added.', 'ok');
+      })
+      .catch(() => setHint('rc-hint', 'Could not save. Check your staff access.', 'err'));
+  }
+  function toggleRedeemCode(id) {
+    if (!REDEEM[id]) return;
+    database.ref('redeemCodes/' + id + '/active').set(!REDEEM[id].active)
+      .catch(() => setHint('rc-hint', 'Could not change. Check your staff access.', 'err'));
+  }
+  function deleteRedeemCode(id) {
+    database.ref('redeemCodes/' + id).remove()
+      .catch(() => setHint('rc-hint', 'Could not delete. Check your staff access.', 'err'));
+  }
+  function renderAdminCodes() {
+    const el = document.getElementById('admin-codes');
+    if (!el) return;
+    el.innerHTML = Object.keys(REDEEM).sort().map(id => {
+      const c = REDEEM[id];
+      const used = Object.keys((REDEEM_CLAIMS && REDEEM_CLAIMS[id]) || {}).length;
+      const left = c.maxUses ? (c.maxUses - used) + ' of ' + c.maxUses + ' left' : 'Unlimited';
+      const exp = c.expires ? 'Ends ' + fmtDate(new Date(c.expires).toLocaleDateString('en-CA')) : 'No end date';
+      return `<div class="row admin-item"><div>
+        <h3>${esc(id)}</h3>
+        <p>${esc(c.reward || '')}</p>
+        <div class="sub-item" style="margin:6px 0 0">${esc(left)} &middot; ${esc(exp)} &middot; ${c.active ? 'On' : 'Off'} &middot; Used ${used}</div>
+      </div><div style="display:grid; gap:6px;">
+        <button class="theme-btn" onclick="toggleRedeemCode('${esc(id)}')">${c.active ? 'Turn off' : 'Turn on'}</button>
+        <button class="theme-btn" onclick="twoTap(this, () => deleteRedeemCode('${esc(id)}'))">Delete</button>
+      </div></div>`;
+    }).join('') || '<div class="hint">No codes yet.</div>';
+  }
   function staffSignIn() {
     const email = document.getElementById('staff-login-email').value.trim();
     const pass = document.getElementById('staff-login-pass').value;

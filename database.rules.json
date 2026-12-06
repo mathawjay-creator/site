@@ -67,6 +67,18 @@
         }
       },
       ".read": true
+    },
+    "redeemCodes": {
+      ".read": true,
+      ".write": false,
+      "$code": {
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'marknituzay@gmail.com' || root.child('staffList').val().contains(',' + auth.token.email + ','))",
+        ".validate": "!newData.exists() || newData.hasChildren(['reward','active','maxUses'])"
+      }
+    },
+    "redeemClaims": {
+      ".read": true,
+      ".write": false
     }
   }
 }
